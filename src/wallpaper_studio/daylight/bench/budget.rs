@@ -186,7 +186,7 @@ fn battery_uwh(dir: &Path) -> u64 {
 #[ignore = "replay weather frames with optional whole-system discharge readings"]
 fn weather_replay() {
   let battery = std::env::var_os("DAYLIGHT_BATTERY").map(PathBuf::from);
-  let bin = Path::new("target/release/qs-wallpaper");
+  let bin = Path::new("target/release/dayridge");
   let start = std::time::Instant::now();
   let before = battery.as_deref().map(battery_uwh);
   let mut total = 0;

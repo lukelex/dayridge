@@ -45,13 +45,13 @@ Run `cargo test --locked --lib daylight_budget_daily_frames` for the
 schedule check alone. A change that adds frames fails even when each
 individual frame stays within its CPU budget.
 
-The same thresholds apply separately to 11 additional scene and weather
+The same thresholds apply separately to 12 additional scene and weather
 combinations at all three resolutions:
 
 | Scene | Conditions |
 | --- | --- |
 | Alpine Lake | Fog, morning inversion, clearing clouds |
-| Fuji | Accumulating snow, sun pillar |
+| Fuji | Lightning, accumulating snow, sun pillar |
 | Milford Sound | Mist after fog, rainbow after rain |
 | Bora Bora | Rain, increasing cloud cover |
 | Lofoten and Jökulsárlón | Active aurora in each scene |
@@ -63,8 +63,9 @@ binaries are identical. Add new conditional effects to both checks.
 
 ## Idle callbacks and energy
 
-In addition to comparing the QML timer definitions, CI runs
-`node --test ../tests/daylight-idle.cjs` with Quickshell installed.
+The original dotfiles CI separately runs
+`node --test "$DAYRIDGE_DOTFILES/linux/config/quickshell/tests/daylight-idle.cjs"`
+with Quickshell installed.
 It counts actual rotation timer callbacks over 63.5 seconds in an isolated
 offscreen instance. Expect four on AC, one on battery, four on battery
 with a separate five-minute output rotation, and zero during either
@@ -72,16 +73,16 @@ indefinite pause or pause on battery. The test blocks wallpaper application.
 It does not count unrelated kernel wakeups, compositor work or hardware
 power-state transitions.
 
-To replay the 11 weather cases three times at each resolution, run:
+To replay the 12 weather cases three times at each resolution, run:
 
 ```sh
-cargo build --locked --release --bin qs-wallpaper
+cargo build --locked --release --bin dayridge
 DAYLIGHT_BATTERY=/sys/class/power_supply/BAT0 cargo test --locked --lib weather_replay -- --ignored --nocapture
 ```
 
 Omit `DAYLIGHT_BATTERY` for CPU and peak RSS alone. With it set, the
 battery must expose `energy_now` in µWh and report `Discharging` at both
-boundaries. The delta covers the whole machine during a burst of 99 frames.
+boundaries. The delta covers the whole machine during a burst of 108 frames.
 Background load and battery gauge resolution can dominate the reading.
 This is a diagnostic, not a daily wallpaper energy estimate or a CI limit.
 See the [power audit](daylight-power.md) for a full-day schedule replay

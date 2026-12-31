@@ -40,7 +40,8 @@ cost. Give each location its own composition, palette and materials.
 
 - The cumulative Daylight budget is fixed at `c812e664`. Do not move it
   without explicit approval. Run `cargo test --locked --lib daylight_budget
-  -- --ignored --nocapture` from the backend before shipping renderer or
+  -- --ignored --nocapture` from the Dayridge root with `DAYRIDGE_DOTFILES`
+  set as described in the [root guide](../../AGENTS.md) before shipping renderer or
   scheduler changes. Both the fixed build and the preceding build must pass:
   at most 5% more CPU, 2 MiB more peak RSS and no additional idle wakeups.
   Offset excess cost before shipping. Extend the workload for any new
@@ -62,12 +63,11 @@ separate cache directories for before and after; `daylightInspect` overwrites
 its last preview.
 
 ```sh
-cargo build --release --bin dayridge
+cargo build --locked --release --bin dayridge
 cache=$(mktemp -d)
 XDG_CACHE_HOME="$cache" target/release/dayridge daylightInspect \
   '{"source":"scene:fuji","time":1782064800000,"latitude":45,"longitude":0,"preview":true,"weather":"sun","seasonDate":"2026-04-11"}'
-cargo test --lib wallpaper_studio::
-node --test "$DAYRIDGE_DOTFILES/linux/config/quickshell/tests/wallpaper-power.test.cjs"
+cargo test --locked --lib wallpaper_studio::
 ```
 
 - Inspect actual images at gallery size and full resolution. Compare matching
