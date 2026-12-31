@@ -20,6 +20,10 @@ fn render_every_scene_without_a_desktop() {
   assert_eq!(scenes.lines().count(), 30);
   for scene in scenes.lines() {
     let output = cli(dir)
+      // Built-in artwork must work without external SVG helpers or loaders.
+      .env("PATH", dir)
+      .env("GDK_PIXBUF_MODULE_FILE", "/dev/null")
+      .env("GDK_PIXBUF_MODULEDIR", dir)
       .args([
         "render",
         scene,

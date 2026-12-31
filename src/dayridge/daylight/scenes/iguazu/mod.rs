@@ -1,5 +1,3 @@
-mod art;
-
 use super::relief::Material::*;
 use super::smooth;
 
@@ -31,7 +29,7 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     artwork: super::Artwork::Falls,
     ..super::Render::DEFAULT
   },
-  artwork: Some(art::draw),
+  artwork: Some(include_bytes!("../../../../../assets/svg/iguazu.svg")),
 };
 
 fn ridges(x: f64) -> [f64; 5] {

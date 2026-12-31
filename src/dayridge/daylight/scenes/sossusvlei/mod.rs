@@ -1,5 +1,3 @@
-mod art;
-
 use super::relief::Material::*;
 
 pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
@@ -17,7 +15,7 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     artwork: super::Artwork::Dunes,
     ..super::Render::DEFAULT
   },
-  artwork: Some(art::draw),
+  artwork: Some(include_bytes!("../../../../../assets/svg/sossusvlei.svg")),
 };
 
 fn ridges(x: f64) -> [f64; 5] {

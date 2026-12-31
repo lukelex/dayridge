@@ -229,7 +229,7 @@ absolute timings from separate sessions. All 90 decoded images matched.
 
 The five illustrated scenes cache the displaced artwork and original alpha
 plane. The two largest scheduled output slots can each retain up to 48 MiB
-of pixel data. The cache is optional: a miss redraws the scene's Cairo paths.
+of pixel data. The cache is optional: a miss rasterizes the embedded SVG with resvg.
 At 4K Zhangjiajie took 510 ms on first render and 204 ms on the next one,
 versus 1649 and 1675 ms before.
 

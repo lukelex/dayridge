@@ -7,7 +7,6 @@ mod clouds;
 mod fog;
 mod lightning;
 mod illustration;
-mod drawing;
 mod frame_png;
 mod moonlight;
 mod place;
@@ -24,7 +23,7 @@ struct Landscape {
   snowline: f64,
   ridges: fn(f64) -> [f64; 5],
   render: Render,
-  artwork: Option<drawing::Draw>,
+  artwork: Option<&'static [u8]>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -282,7 +281,7 @@ pub(super) fn advance(state: &mut Library, date: String, icon: &str) {
 use gdk_pixbuf::Pixbuf;
 
 #[cfg(test)]
-fn art(source: &str) -> Option<drawing::Draw> {
+fn art(source: &str) -> Option<&'static [u8]> {
   Terrain::new(source).landscape().artwork
 }
 
@@ -321,6 +320,44 @@ struct Output {
   name: String,
   width: u32,
   height: u32,
+}
+
+fn landscape(svg: &[u8], w: i32, h: i32, view: &View) -> io::Result<Vec<u8>> {
+  let adapted;
+  let source = if view.span == 1. && view.height == 1. {
+    svg
+  } else {
+    let header = format!(
+      "width=\"{w}\" height=\"{h}\" viewBox=\"{} {} {} {}\"",
+      view.left * 1600.,
+      (1. - view.height) * 900.,
+      view.span * 1600.,
+      view.height * 900.
+    );
+    adapted = std::str::from_utf8(svg)
+      .map_err(io::Error::other)?
+      .replacen(
+        "width=\"1600\" height=\"900\" viewBox=\"0 0 1600 900\"",
+        &header,
+        1,
+      );
+    adapted.as_bytes()
+  };
+  let tree = resvg::usvg::Tree::from_data(source, &Default::default()).map_err(io::Error::other)?;
+  let len = (w * h) as usize;
+  let mut buf = vec![0; len * 5];
+  let (rgba, alpha) = buf.split_at_mut(len * 4);
+  let mut pix = resvg::tiny_skia::PixmapMut::from_bytes(rgba, w as _, h as _)
+    .ok_or_else(|| invalid("Invalid landscape size"))?;
+  let scale = resvg::tiny_skia::Transform::from_scale(
+    w as f32 / tree.size().width(),
+    h as f32 / tree.size().height(),
+  );
+  resvg::render(&tree, scale, &mut pix);
+  for (dst, src) in alpha.iter_mut().zip(rgba.iter().skip(3).step_by(4)) {
+    *dst = *src;
+  }
+  Ok(buf)
 }
 
 #[derive(Deserialize)]
@@ -1125,7 +1162,7 @@ pub(super) fn showcase(request: Value, path: &Path) -> io::Result<()> {
   paint(&serde_json::from_value(request)?, path, 1600, 900).map(|_| ())
 }
 
-// The farthest spires in Zhangjiajie have 44% opacity. That encodes
+// The farthest spires in zhangjiajie.svg have 44% opacity. That encodes
 // atmospheric distance, not holes in the rock. Only the antialiased edges
 // should reveal any of the sky behind them.
 fn pillar_coverage(alpha: u8) -> f64 {
@@ -1293,7 +1330,7 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   let bow = 0.6 * r.droplets * smooth(alt / 5.) * smooth((32. - alt) / 14.) * smooth(direct / 0.5);
   let mut photo = None;
   let layer = terrain.landscape().artwork
-    .map(|draw| illustration::load(draw, w, h, &view, path, r, terrain))
+    .map(|svg| illustration::load(svg, w, h, &view, path, r, terrain))
     .transpose()?;
   let rgba = layer.as_deref();
   let season = season::Season::new(terrain, &r.season_date)?;
@@ -2290,7 +2327,7 @@ mod tests {
 
   #[test]
   fn distant_pillars_block_direct_light_but_leave_gaps_open() {
-    let layer = drawing::raster(
+    let layer = landscape(
       art("scene:zhangjiajie").unwrap(),
       1600,
       900,
@@ -2430,7 +2467,7 @@ mod tests {
       "scene:zhangjiajie",
       "scene:arashiyama",
     ] {
-      let p = drawing::raster(
+      let p = landscape(
         art(id).unwrap(),
         640,
         360,

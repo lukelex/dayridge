@@ -1,10 +1,8 @@
-mod art;
-
 use super::relief::{ROCK, WOODS};
 use super::{smooth, texture};
 
 // Two banks descend from opposite saddles into the ravine. Sample their
-// irregular upper edges once per column, in the drawing's landscape coordinates.
+// irregular upper edges once per column, in the SVG's landscape coordinates.
 pub(super) fn banks(x: f64, drift: f64) -> [f64; 2] {
   let u = x + 12. + drift;
   let billows = 0.054 * (texture(u * 21., 3.) - 0.5)
@@ -48,7 +46,7 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     artwork: super::Artwork::Pillars,
     ..super::Render::DEFAULT
   },
-  artwork: Some(art::draw),
+  artwork: Some(include_bytes!("../../../../../assets/svg/zhangjiajie.svg")),
 };
 
 fn ridges(x: f64) -> [f64; 5] {

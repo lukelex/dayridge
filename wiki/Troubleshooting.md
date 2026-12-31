@@ -8,7 +8,7 @@ settings below.
 | --- | --- |
 | `dayridge: command not found` | Check `~/.local/bin` or `~/.cargo/bin` on `PATH`. |
 | Missing library or glibc version | Install the [runtime packages](Installation.md) or build locally. |
-| Fuji works but `anse` fails on v0.1.0 | Check SVG support in GdkPixbuf. Current source builds draw Anse with Cairo. |
+| Fuji works but `anse` fails on v0.1.0 | Check SVG support in GdkPixbuf. Current source builds include resvg. |
 | Sunlight looks wrong | Check your time zone. For exact lighting pass `--at` with an offset and `--location` with decimal degrees, latitude first. |
 | Cannot open the output | The directory must already exist and be writable. Use a filename ending in `.png`. |
 | `choose` fails | Verify `XDG_SESSION_TYPE`, run inside the session, check `xwallpaper` or `awww query`, and make sure `~/wallpaper.png` can be updated. |
