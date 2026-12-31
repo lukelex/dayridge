@@ -22,6 +22,37 @@ use super::{mix, noise, season::Season, smooth, terrain::profile, texture, textu
 
 const SUMMIT: f64 = 0.575;
 
+pub(super) fn diamond(x: f64, visible: f64, direct: f64) -> f64 {
+  // The disc must straddle the crater rim. Visibility also accounts for
+  // the narrower summit in panoramic crops.
+  let aligned = smooth((0.038 - (x - SUMMIT).abs()) / 0.022);
+  aligned * direct * direct * 4. * visible * (1. - visible)
+}
+
+pub(super) fn flare(sky: Color, dx: f64, dy: f64, strength: f64) -> Color {
+  // Screen distances in frame heights, so the rays keep their angles.
+  let x = dx.abs();
+  let y = dy.abs();
+  let r = x.max(y);
+  if r >= 0.16 {
+    return sky;
+  }
+  let axis = smooth(1. - x.min(y) / 0.008) * smooth(1. - r / 0.16);
+  let diagonal = smooth(1. - (x - y).abs() / 0.007) * smooth(1. - r / 0.099);
+  let core = smooth(1. - (x * x + y * y) / 0.008);
+  let light = strength * (0.62 * core + 1.35 * axis + diagonal).min(1.);
+  mix(sky, [255., 252., 235.], light)
+}
+
+#[test]
+fn diamond_needs_a_partially_visible_summit_sun() {
+  assert_eq!(diamond(SUMMIT, 0.5, 1.), 1.);
+  assert_eq!(diamond(SUMMIT, 0., 1.), 0.);
+  assert_eq!(diamond(SUMMIT, 1., 1.), 0.);
+  assert_eq!(diamond(SUMMIT, 0.5, 0.), 0.);
+  assert_eq!(diamond(0.45, 0.5, 1.), 0.);
+}
+
 pub(super) fn ridges(x: f64) -> [f64; 5] {
   let u = x + 12.;
   let rough = |layer| {

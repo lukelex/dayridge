@@ -1508,6 +1508,11 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
     clearance
   };
   let pillar = sun_pillar(r, alt, direct) * visibility;
+  let diamond = if terrain == Terrain::Fuji {
+    fuji::diamond(view.x(sun_x), clearance, direct)
+  } else {
+    0.
+  };
   let ray_columns: Vec<_> = if exposed > 0. {
     (0..width).map(|col| ray_axis(col, width, sun_x)).collect()
   } else {
@@ -1684,6 +1689,11 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
       let rise = sun_y - v;
       let shaft = pillar * smooth(rise / 0.05) * smooth(1. - rise / 0.26);
       let sky_light = |c, x: f64| {
+        let c = if diamond > 0. && rise.abs() < 0.16 {
+          fuji::flare(c, (x - sun_x) * aspect, rise, diamond)
+        } else {
+          c
+        };
         if shaft > 0. {
           let dx = ((x - sun_x) * aspect).abs();
           let glow = 0.7 * smooth(1. - dx / 0.025) + 0.3 * smooth(1. - dx / 0.065);
@@ -1735,6 +1745,8 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
             cloud = moonlight::cloud_edge(cloud, opacity, d, moonlight);
           }
           clouds::grade(sky_light(cloud, x), cover)
+        } else if diamond > 0. {
+          sky_light(c, x)
         } else {
           c
         }
