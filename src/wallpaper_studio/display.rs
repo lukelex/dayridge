@@ -360,7 +360,7 @@ fn monitors() -> io::Result<Vec<Monitor>> {
         .collect(),
     );
   }
-  if let Some(outputs) = crate::randr::query(crate::randr::Read::Screens) {
+  if let Some(outputs) = crate::randr::query() {
     return Ok(
       outputs
         .into_iter()

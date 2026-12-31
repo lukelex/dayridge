@@ -1,6 +1,7 @@
 //! Shared wallpaper engine for Settings, the picker and session startup.
 mod collection;
 mod daylight;
+pub use daylight::{export, scenes};
 mod display;
 mod lock_frame;
 pub use lock_frame::greeter_frame;
@@ -27,6 +28,18 @@ fn home() -> io::Result<PathBuf> {
   env::var_os("HOME")
     .map(PathBuf::from)
     .ok_or_else(|| invalid("Missing HOME."))
+}
+
+fn preferences() -> io::Result<Value> {
+  let path = env::var_os("DAYRIDGE_CONFIG").or_else(|| env::var_os("DOTFILES_PREFERENCES"));
+  let Some(path) = path else {
+    let path = xdg("XDG_CONFIG_HOME", ".config")?.join("dayridge/config.json");
+    if !path.try_exists()? {
+      return Ok(json!({"wallpaper":{"folder":""}}));
+    }
+    return Ok(serde_json::from_slice(&fs::read(path)?)?);
+  };
+  Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
 
 fn xdg(name: &str, fallback: &str) -> io::Result<PathBuf> {

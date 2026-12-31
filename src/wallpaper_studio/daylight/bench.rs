@@ -1,6 +1,6 @@
-//! Build qs-wallpaper in release mode, then from the backend directory:
+//! Build dayridge in release mode, then from the Dayridge root:
 //! cargo test --lib scheduled_frames -- --ignored --nocapture
-//! Optionally set DAYLIGHT_BASELINE to an earlier qs-wallpaper executable.
+//! Optionally set DAYLIGHT_BASELINE to an earlier dayridge executable.
 use serde_json::json;
 use std::{
   env,
@@ -68,7 +68,7 @@ fn measure(bin: &Path, cache: &Path, request: &str) -> Frame {
 fn scheduled_frames() {
   let root = tempfile::tempdir().unwrap();
   let baseline = env::var_os("DAYLIGHT_BASELINE");
-  let current = env::var_os("DAYLIGHT_BIN").unwrap_or_else(|| "target/release/qs-wallpaper".into());
+  let current = env::var_os("DAYLIGHT_BIN").unwrap_or_else(|| "target/release/dayridge".into());
   println!("width,scene,pass,wall_ms,cpu_ms,rss_kib");
   for (width, height) in [(1920, 1080), (3840, 2160), (5120, 1440)] {
     for source in super::SCENES {
@@ -247,7 +247,7 @@ fn compare(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)]) {
 fn paired(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)], history: Option<&str>) {
   let root = tempfile::tempdir().unwrap();
   let baseline = env::var_os("DAYLIGHT_BASELINE").expect("set DAYLIGHT_BASELINE to the old binary");
-  let current = env::var_os("DAYLIGHT_BIN").unwrap_or_else(|| "target/release/qs-wallpaper".into());
+  let current = env::var_os("DAYLIGHT_BIN").unwrap_or_else(|| "target/release/dayridge".into());
   println!("width,scene,pass,season,build,wall_ms,cpu_ms,rss_kib");
   for (width, height) in [(1920, 1080), (3840, 2160), (5120, 1440)] {
     for source in scenes {

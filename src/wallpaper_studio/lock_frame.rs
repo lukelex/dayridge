@@ -160,11 +160,7 @@ fn contrast_tracks_the_center_of_the_image() {
 }
 
 pub(super) fn publish(outputs: &[String]) -> io::Result<()> {
-  let prefs: Value = read(
-    &env::var_os("DOTFILES_PREFERENCES")
-      .map(PathBuf::from)
-      .unwrap_or(home()?.join("dotfiles/linux/config/system-settings/preferences.json")),
-  )?;
+  let prefs = preferences()?;
   let options = &prefs["lockScreen"];
   let now = std::time::SystemTime::now()
     .duration_since(std::time::UNIX_EPOCH)

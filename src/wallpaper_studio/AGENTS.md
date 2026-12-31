@@ -6,7 +6,7 @@ cost. Give each location its own composition, palette and materials.
 
 ## Before editing
 
-1. From `linux/config/quickshell/backend`, save a release `qs-wallpaper`
+1. From the Dayridge root, save a release `dayridge`
    baseline using [the benchmark instructions](../../tests/daylight-performance.md).
    Keep it outside the build directory. Render the existing scene first.
 2. Pick a real viewpoint. Use reference photographs to study the skyline,
@@ -56,18 +56,18 @@ cost. Give each location its own composition, palette and materials.
 
 ## Verify before handing off
 
-Run from `linux/config/quickshell/backend`. This example renders a fixed
+Run from the Dayridge root. This example renders a fixed
 spring evening into an isolated cache. Substitute the target scene and use
 separate cache directories for before and after; `daylightInspect` overwrites
 its last preview.
 
 ```sh
-cargo build --release --bin qs-wallpaper
+cargo build --release --bin dayridge
 cache=$(mktemp -d)
-XDG_CACHE_HOME="$cache" target/release/qs-wallpaper daylightInspect \
+XDG_CACHE_HOME="$cache" target/release/dayridge daylightInspect \
   '{"source":"scene:fuji","time":1782064800000,"latitude":45,"longitude":0,"preview":true,"weather":"sun","seasonDate":"2026-04-11"}'
 cargo test --lib wallpaper_studio::
-node --test ../tests/wallpaper-power.test.cjs
+node --test "$DAYRIDGE_DOTFILES/linux/config/quickshell/tests/wallpaper-power.test.cjs"
 ```
 
 - Inspect actual images at gallery size and full resolution. Compare matching

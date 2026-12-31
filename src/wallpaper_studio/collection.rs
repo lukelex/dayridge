@@ -13,10 +13,7 @@ pub(super) struct Collection {
 
 impl Collection {
   pub fn load() -> io::Result<Self> {
-    let prefs = env::var_os("DOTFILES_PREFERENCES")
-      .map(PathBuf::from)
-      .unwrap_or(home()?.join("dotfiles/linux/config/system-settings/preferences.json"));
-    let data: Value = serde_json::from_slice(&fs::read(prefs)?)?;
+    let data = preferences()?;
     let folder = data["wallpaper"]["folder"]
       .as_str()
       .ok_or_else(|| invalid("Missing wallpaper folder setting."))?

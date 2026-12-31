@@ -949,6 +949,102 @@ pub(super) fn render(request: &str) -> io::Result<()> {
   Ok(())
 }
 
+pub fn scenes() -> impl Iterator<Item = &'static str> {
+  SCENES
+    .into_iter()
+    .map(|s| s.strip_prefix("scene:").unwrap_or("alpine-lake"))
+}
+
+/// Render one PNG without querying displays or updating desktop state.
+pub fn export(args: &[String]) -> io::Result<()> {
+  let [name, file, options @ ..] = args else {
+    return Err(invalid("Usage: dayridge render SCENE OUTPUT.png [options]"));
+  };
+  let source = scenes()
+    .position(|s| s == name)
+    .ok_or_else(|| invalid("Unknown landscape. Run dayridge scenes."))?;
+  if !file.ends_with(".png") {
+    return Err(invalid("Use a .png output path."));
+  }
+  let now = std::time::SystemTime::now()
+    .duration_since(std::time::UNIX_EPOCH)
+    .map_err(io::Error::other)?
+    .as_millis() as i64;
+  let mut input = json!({"time":now, "source":SCENES[source], "preview":false});
+  let (mut width, mut height) = (1920u32, 1080u32);
+  let mut pairs = options.iter();
+  while let Some(flag) = pairs.next() {
+    let value = pairs
+      .next()
+      .ok_or_else(|| invalid("Missing render option value."))?;
+    match flag.as_str() {
+      "--size" => {
+        let (w, h) = value
+          .split_once('x')
+          .ok_or_else(|| invalid("Use WIDTHxHEIGHT."))?;
+        width = w.parse().map_err(|_| invalid("Invalid width."))?;
+        height = h.parse().map_err(|_| invalid("Invalid height."))?;
+        size(width, height)?;
+        if width.min(height) < 64 || width * height > 36_000_000 {
+          return Err(invalid(
+            "Use at least 64 pixels per side and at most 36 megapixels.",
+          ));
+        }
+      }
+      "--at" => {
+        input["time"] = json!(DateTime::parse_from_rfc3339(value)
+          .map_err(|_| invalid("Expected a timestamp such as 2026-04-11T18:00:00Z."))?
+          .timestamp_millis())
+      }
+      "--location" => {
+        let (lat, lon) = value
+          .split_once(',')
+          .ok_or_else(|| invalid("Use LAT,LON."))?;
+        for (key, number) in [("latitude", lat), ("longitude", lon)] {
+          let n = number
+            .parse::<f64>()
+            .map_err(|_| invalid("Invalid coordinate."))?;
+          if !n.is_finite() {
+            return Err(invalid("Invalid coordinate."));
+          }
+          input[key] = json!(n);
+        }
+      }
+      "--season" => input["seasonDate"] = json!(value),
+      "--weather"
+        if matches!(
+          value.as_str(),
+          "sun"
+            | "moon"
+            | "cloud"
+            | "cloud-sun"
+            | "cloud-moon"
+            | "cloud-fog"
+            | "cloud-rain"
+            | "cloud-drizzle"
+            | "cloud-snow"
+            | "cloud-lightning"
+        ) =>
+      {
+        input["weather"] = json!(value)
+      }
+      _ => {
+        return Err(invalid(
+          "Unknown render option or weather. See dayridge --help.",
+        ))
+      }
+    }
+  }
+  let request = request_at_location(&input.to_string())?;
+  paint(
+    &request,
+    &env::current_dir()?.join(file),
+    width as i32,
+    height as i32,
+  )?;
+  Ok(())
+}
+
 pub(super) fn showcase(request: Value, path: &Path) -> io::Result<()> {
   paint(&serde_json::from_value(request)?, path, 1600, 900).map(|_| ())
 }
@@ -1155,7 +1251,13 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
     smooth(alt / 7.) * direct * clearance
   } else if moonlight > 0. {
     let clear = disc_clearance(&ridges, &view, moon.x, moon.y * sky_scale, aspect);
-    smooth(-alt / 7.) * moonlight * if surface_moon { clear } else { 0.08 + 0.92 * clear }
+    smooth(-alt / 7.)
+      * moonlight
+      * if surface_moon {
+        clear
+      } else {
+        0.08 + 0.92 * clear
+      }
   } else {
     0.
   };
@@ -1398,11 +1500,22 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
       let mut lake_color = |c, col, x, wave: f64| {
         let mut lake = mix(c, tint, opacity);
         if !surface_moon {
-          lake = glint(lake, reflected_light, x - light_x, wave, intensity, glint_scale);
+          lake = glint(
+            lake,
+            reflected_light,
+            x - light_x,
+            wave,
+            intensity,
+            glint_scale,
+          );
         }
         let lake = water_line(lake, view.x(x), aurora.get(col));
         // Surface highlights sit above the reef tint, but below seasonal ice.
-        let lake = if surface_moon { moon_glint(lake, x, wave) } else { lake };
+        let lake = if surface_moon {
+          moon_glint(lake, x, wave)
+        } else {
+          lake
+        };
         season_line(lake, x)
       };
       if !reflected.is_empty() {
@@ -1844,7 +1957,10 @@ mod tests {
       let mut reef = Terrain::Lagoon.water_line(y, 0., gain);
       let mut ice = winter.water_line(y, gain);
       for x in [0., 0.01, 0.015, 0.7, 0.99, 0.01] {
-        assert_eq!(reef(lake, x, None), Terrain::Lagoon.water_line(y, 0., gain)(lake, x, None));
+        assert_eq!(
+          reef(lake, x, None),
+          Terrain::Lagoon.water_line(y, 0., gain)(lake, x, None)
+        );
         assert_eq!(ice(lake, x), winter.water_line(y, gain)(lake, x));
       }
     }

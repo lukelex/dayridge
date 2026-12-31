@@ -8,8 +8,14 @@ use std::{
 };
 
 const FIXED: &str = "c812e664f5d8f8e9c5ca2abc34ba3b4489938341";
+const IMPORT: &str = "7857b0037adfc7a938827bc2cbd269119d0415dd";
 
 fn release(dir: &Path, target: &Path, dest: &Path) {
+  let bin = if dir.join("src/main.rs").exists() && !dir.join("src/bin/qs-wallpaper.rs").exists() {
+    "dayridge"
+  } else {
+    "qs-wallpaper"
+  };
   let status = Command::new(env!("CARGO"))
     .current_dir(dir)
     .args([
@@ -17,7 +23,7 @@ fn release(dir: &Path, target: &Path, dest: &Path) {
       "--locked",
       "--release",
       "--bin",
-      "qs-wallpaper",
+      bin,
       "--target-dir",
     ])
     .arg(target)
@@ -28,24 +34,30 @@ fn release(dir: &Path, target: &Path, dest: &Path) {
     "release build failed in {}",
     dir.display()
   );
-  fs::copy(target.join("release/qs-wallpaper"), dest).unwrap();
+  fs::copy(target.join("release").join(bin), dest).unwrap();
 }
 
 fn checkout(root: &Path, revision: &str) -> PathBuf {
   let dir = root.join(revision);
   fs::create_dir(&dir).unwrap();
-  let mut archive = Command::new("git")
-    .current_dir("../..")
-    .args([
-      "archive",
-      revision,
-      "quickshell",
-      "system-settings/schema.json",
-      "hypr/lock-quotes.txt",
-    ])
-    .stdout(Stdio::piped())
-    .spawn()
-    .unwrap();
+  let mut git = Command::new("git");
+  let original = matches!(revision, FIXED | IMPORT);
+  if original {
+    let repo = std::env::var_os("DAYRIDGE_DOTFILES")
+      .expect("set DAYRIDGE_DOTFILES to the full source checkout");
+    git
+      .current_dir(Path::new(&repo).join("linux/config"))
+      .args([
+        "archive",
+        revision,
+        "quickshell",
+        "system-settings/schema.json",
+        "hypr/lock-quotes.txt",
+      ]);
+  } else {
+    git.args(["archive", revision]);
+  }
+  let mut archive = git.stdout(Stdio::piped()).spawn().unwrap();
   // Use fresh mtimes: Cargo shares the dependency cache between revisions.
   let status = Command::new("tar")
     .current_dir(&dir)
@@ -54,7 +66,11 @@ fn checkout(root: &Path, revision: &str) -> PathBuf {
     .status()
     .unwrap();
   assert!(archive.wait().unwrap().success() && status.success());
-  dir.join("quickshell")
+  if original {
+    dir.join("quickshell")
+  } else {
+    dir
+  }
 }
 
 fn timers(dir: &Path) -> Vec<String> {
@@ -159,7 +175,7 @@ fn daylight_budget() {
   let temp = tempfile::tempdir().unwrap();
   let root = temp.path();
   let parent = match Command::new("git")
-    .args(["diff", "--quiet", "HEAD", "--", ".."])
+    .args(["diff", "--quiet", "HEAD", "--", "."])
     .status()
     .unwrap()
     .code()
@@ -175,6 +191,17 @@ fn daylight_budget() {
     .unwrap();
   assert!(previous.status.success(), "fetch the full Git history");
   let previous = std::str::from_utf8(&previous.stdout).unwrap().trim();
+  // The initial filtered tree predates Dayridge's Cargo manifest.
+  let previous = if Command::new("git")
+    .args(["cat-file", "-e", &format!("{previous}:Cargo.toml")])
+    .status()
+    .unwrap()
+    .success()
+  {
+    previous
+  } else {
+    IMPORT
+  };
   let target = std::env::current_dir()
     .unwrap()
     .join("target/daylight-budget");
@@ -187,12 +214,17 @@ fn daylight_budget() {
       continue;
     }
     let dir = checkout(root, revision);
-    assert_eq!(
-      timers(&dir),
-      timers(Path::new("..")),
-      "review idle wakeups vs {revision}"
-    );
-    release(&dir.join("backend"), &target, &reference);
+    if matches!(revision, FIXED | IMPORT) {
+      let repo = std::env::var_os("DAYRIDGE_DOTFILES").unwrap();
+      assert_eq!(
+        timers(&dir),
+        timers(&Path::new(&repo).join("linux/config/quickshell")),
+        "review idle wakeups vs {revision}"
+      );
+      release(&dir.join("backend"), &target, &reference);
+    } else {
+      release(&dir, &target, &reference);
+    }
     println!("Comparing against {revision}");
     if Command::new("cmp")
       .arg("-s")
