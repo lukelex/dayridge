@@ -13,5 +13,5 @@ Once you have a PNG, follow the guide in order or pick a task below.
 | 6 | [Inside Dayridge](Internals.md) | A map of the renderer, tests and historical benchmarks |
 
 If a command fails, start with [troubleshooting](Troubleshooting.md).
-The examples target v0.1.0. The guide lives alongside the code so you can
+The examples target v0.2.0. The guide lives alongside the code so you can
 read the matching version from a release archive.

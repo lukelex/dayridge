@@ -1,3 +1,9 @@
+# Dayridge v0.2.0
+
+- Choose from 30 landscapes, including 11 new scenes.
+- Render all five illustrated landscapes with the embedded resvg renderer and SVG artwork. No system SVG loader is required.
+- Add a place label with `--show-place` and choose its corner.
+
 # Dayridge v0.1.0
 
 First standalone Linux release. Render any of 19 landscapes without a

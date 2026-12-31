@@ -8,13 +8,12 @@ sudo pacman -S --needed glib2 gdk-pixbuf2
 ```
 
 On Debian or Ubuntu, `libgdk-pixbuf-2.0-0` pulls in GLib. Current builds embed
-resvg and the SVG artwork. The v0.1.0 binary also needs an SVG
-loader (`librsvg` on Arch or `librsvg2-common` on Debian and Ubuntu).
+resvg and the SVG artwork. No system SVG loader is required.
 
 ## Release binary
 
 Use the [quick start](../README.md#render-your-first-landscape) or download
-`dayridge-linux-x86_64` and `SHA256SUMS` from the [release](https://github.com/lukelex/dayridge/releases/tag/v0.1.0)
+`dayridge-linux-x86_64` and `SHA256SUMS` from the [release](https://github.com/lukelex/dayridge/releases/tag/v0.2.0)
 into the same directory. The executable is dynamically linked against the
 system libraries. If your distribution has glibc older than 2.39, build locally.
 
@@ -25,7 +24,7 @@ export PATH="$HOME/.local/bin:$PATH"
 dayridge --version
 ```
 
-Expect `dayridge 0.1.0`. Add `~/.local/bin` to your shell's startup PATH
+Expect `dayridge 0.2.0`. Add `~/.local/bin` to your shell's startup PATH
 if it disappears in a new terminal.
 
 ## Build from current source

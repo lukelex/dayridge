@@ -17,15 +17,15 @@ can [ask Dayridge when to draw the next frame](wiki/Automation.md).
 
 ## Render your first landscape
 
-On **x86-64 Linux** with glibc 2.39+, GLib, GdkPixbuf and SVG support, use
-the [v0.1.0 release](https://github.com/lukelex/dayridge/releases/tag/v0.1.0).
-Current [source builds](wiki/Installation.md) include the five SVG landscapes
-and the resvg renderer in the executable. They need no system SVG loader.
+On **x86-64 Linux** with glibc 2.39+, GLib and GdkPixbuf, use
+the [v0.2.0 release](https://github.com/lukelex/dayridge/releases/tag/v0.2.0).
+The executable includes all five SVG landscapes and the resvg renderer.
+No system SVG loader is required.
 These commands use the [GitHub CLI](https://cli.github.com/) from an account
 with repository access. Run them in an empty directory.
 
 ```sh
-gh release download v0.1.0 -R lukelex/dayridge -p dayridge-linux-x86_64 -p SHA256SUMS
+gh release download v0.2.0 -R lukelex/dayridge -p dayridge-linux-x86_64 -p SHA256SUMS
 sha256sum -c SHA256SUMS
 chmod +x dayridge-linux-x86_64
 ./dayridge-linux-x86_64 render fuji fuji.png \
@@ -38,7 +38,7 @@ your desktop alone.
 
 ![Cherry blossoms above a lake, with a low sun beside Mount Fuji](assets/fuji.jpg)
 
-With a build from this checkout, add `--show-place` to label the bottom
+Add `--show-place` to label the bottom
 right corner with “Mount Fuji, Japan”, or use `--show-place top-left` to
 move it. See [Automation](wiki/Automation.md) to save a default corner.
 
