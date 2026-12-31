@@ -60,7 +60,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libgtk-4-dev librsvg2-common libdbus-1-dev \
-            libcurl4-openssl-dev libpulse-dev libudev-dev libsqlite3-dev
+            libcurl4-openssl-dev libpulse-dev libudev-dev libsqlite3-dev \
+            libunistring-dev libplist-dev
       - name: Compare against the fixed reference and previous commit
         env:
           DAYRIDGE_DOTFILES: ${{ github.workspace }}/historical-dotfiles
