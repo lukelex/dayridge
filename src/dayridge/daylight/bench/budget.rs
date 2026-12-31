@@ -97,6 +97,7 @@ fn weather_cases(source: &str) -> Vec<(&'static str, serde_json::Value, &'static
       add("snow", 0, "cloud-snow", -8, "cloud-snow");
       add("pillar", -7, "sun", -12, "");
     }
+    "scene:tuscany" | "scene:highlands" => add("cloud-shadow", -4, "cloud-sun", 20, ""),
     "scene:milford" => {
       add("mist", -4, "sun", 7, "cloud-fog");
       add("rainbow", -6, "sun", 15, "cloud-rain");
@@ -144,6 +145,7 @@ fn weather_cases_activate_the_expected_effects() {
       let cover = clouds::load(&r, &dir).unwrap();
       let direct = 1. - cover;
       let active = match name {
+        "cloud-shadow" => clouds::Shadow::new(terrain, cover, alt, hour, 0.).is_some(),
         "fog" => weather.fog > 0.,
         "rain" => weather.rain > 0.,
         "lightning" => {
@@ -170,7 +172,7 @@ fn weather_cases_activate_the_expected_effects() {
       count += 1;
     }
   }
-  assert_eq!(count, 14);
+  assert_eq!(count, 16);
 }
 
 // Read only at replay boundaries. This includes the display and every other

@@ -65,7 +65,7 @@ Banaue with Tuscany; Meteora and Neuschwanstein with the Dolomites;
 Santorini, Ha Long Bay and Gásadalur with Geiranger; and Moraine Lake
 with Patagonia. Use the original ID whenever the reference lists it.
 
-The same thresholds apply separately to 14 additional scene and weather
+The same thresholds apply separately to 16 additional scene and weather
 combinations at all three resolutions:
 
 | Scene | Conditions |
@@ -74,6 +74,7 @@ combinations at all three resolutions:
 | Fuji | Lightning, accumulating snow, sun pillar |
 | Milford Sound | Mist after fog, rainbow after rain |
 | Bora Bora | Rain, increasing cloud cover |
+| Tuscany and the Scottish Highlands | Morning shadows under broken clouds |
 | Lofoten, Jökulsárlón and Kirkjufell | Active aurora in each scene |
 | Mount Bromo | Morning inversion |
 

@@ -1441,6 +1441,7 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   }
   let base = mix([8., 16., 34.], season.base(terrain.base()), daylight);
   let ambient = Ambient::at(r.time, r.ambient && photo.is_none());
+  let cloud_shadow = clouds::Shadow::new(terrain, cover, alt, hour, ambient.clouds);
   let aurora = terrain.aurora(alt, direct, lunar, r.time + ambient.aurora_ms, w);
   let width = w as usize;
   let rows = h as usize;
@@ -1847,6 +1848,7 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
       });
       let mut landscape = relief::scanline(&view, &ridges, render.relief_samples, relief.row(terrain_v));
       let mut terrain_mist = render.mist.row(terrain_v, water, gain, ambient.mist);
+      let mut cloud_row = cloud_shadow.as_ref().map(|s| s.row(terrain_v, view.span, width));
       let snow_light = if fuji.is_some() {
         0.
       } else {
@@ -2051,6 +2053,12 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
             if let Some(ink) = shore_art.as_ref().and_then(|art| art.sample(col, surface)) {
               c = ink;
               ground = !water;
+            }
+            if let Some(shade) = &mut cloud_row {
+              if ground || ridge.is_some() {
+                let light = 1. - shade(col);
+                c = c.map(|v| v * light);
+              }
             }
             if water {
               c = lake_color(c, col, x, wave);

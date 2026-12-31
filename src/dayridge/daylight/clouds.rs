@@ -1,8 +1,60 @@
-use super::{smooth, texture_line, Color, Request, Weather};
+use super::{smooth, texture_line, Color, Request, Terrain, Weather};
 use serde::{Deserialize, Serialize};
 use std::{fs, path::Path};
 
 const TRANSITION: i64 = 30 * 60;
+
+pub(super) struct Shadow {
+  offset: f64,
+  strength: f64,
+}
+
+impl Shadow {
+  pub(super) fn new(terrain: Terrain, cover: f64, altitude: f64, hour: f64, drift: f64) -> Option<Self> {
+    if !matches!(terrain, Terrain::Tuscany | Terrain::Highlands)
+      || cover <= 0. || cover >= 0.88 || altitude <= 0.
+    {
+      return None;
+    }
+    // Trace back towards the sun. Limit the reach of grazing rays and
+    // dissolve patches into the uniform diffuse light of an overcast sky.
+    let reach = 0.13 / (0.42 + altitude.to_radians().tan());
+    let broken = smooth(cover / 0.38) * smooth((0.88 - cover) / 0.50);
+    Some(Self {
+      offset: drift + hour.sin() * reach,
+      strength: 0.26 * broken * smooth(altitude / 15.),
+    })
+  }
+
+  pub(super) fn row(&self, y: f64, span: f64, width: usize) -> impl FnMut(usize) -> f64 {
+    // Project the sky's broad veil and a little of its finer billow noise.
+    // Sample short spans lazily so sky and occluded rows cost no noise calls.
+    let v = (1. - y) * 0.56;
+    let mut veil = texture_line(v * 11.);
+    let mut billows = texture_line(v * 45.);
+    let strength = self.strength * smooth((y - 0.24) / 0.30);
+    let dx = span / width as f64;
+    let step = (1. / (64. * dx)).round().max(1.) as usize;
+    let offset = self.offset;
+    let mut sample = move |col: usize| {
+      let u = (col as f64 * dx + offset).abs();
+      let density = 0.83 * veil(u * 5.) + 0.17 * billows(u * 20.);
+      strength * smooth((density - 0.31) / 0.43)
+    };
+    let mut end = 0;
+    let mut right = 0.;
+    let mut slope = 0.;
+    move |col| {
+      if col >= end {
+        let left = if col == end && end != 0 { right } else { sample(col) };
+        end = col + step;
+        right = sample(end);
+        slope = (left - right) / step as f64;
+      }
+      right + slope * (end - col) as f64
+    }
+  }
+}
 
 #[derive(Serialize, Deserialize)]
 struct Cover {
@@ -81,6 +133,29 @@ pub(super) fn load(r: &Request, dir: &Path) -> Option<f64> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn broken_clouds_cast_patches_only_in_daylight() {
+    let sky = |cover, alt, hour| Shadow::new(Terrain::Tuscany, cover, alt, hour, 0.);
+    assert!(sky(0., 40., 1.).is_none());
+    assert!(sky(0.88, 40., 1.).is_none());
+    assert!(sky(0.38, -1., 1.).is_none());
+    assert!(Shadow::new(Terrain::Fuji, 0.38, 40., 1., 0.).is_none());
+    let morning = sky(0.38, 25., -1.).unwrap();
+    assert_eq!(morning.offset, -sky(0.38, 25., 1.).unwrap().offset);
+    assert!(morning.offset < sky(0.38, 65., -1.).unwrap().offset);
+    assert!(morning.strength > sky(0.80, 25., -1.).unwrap().strength);
+    let mut row = morning.row(0.63, 1., 1920);
+    let mut large = morning.row(0.63, 1., 3840);
+    let mut range = (1_f64, 0_f64);
+    for i in 0..1920 {
+      let shade = row(i);
+      assert!((shade - large(i * 2)).abs() < 1e-9);
+      range = (range.0.min(shade), range.1.max(shade));
+    }
+    assert!(range.1 - range.0 > 0.1);
+  }
+
   #[test]
   fn sky_interpolation_restarts_after_occlusion() {
     for daylight in [0., 0.5, 1.] {
