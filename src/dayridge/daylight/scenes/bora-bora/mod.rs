@@ -27,6 +27,37 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   artwork: None,
 };
 
+pub(super) fn bloom(y: f64, altitude: f64, lunar: f64) -> f64 {
+  super::smooth((-altitude - 6.) / 10.) * (1. - lunar) * super::smooth((y - 0.67) * 12.)
+}
+
+pub(super) fn plankton(lake: super::Color, x: f64, y: f64, wave: f64, bloom: f64) -> super::Color {
+  // Broken ribbons follow two shallow reef arcs. Only the disturbed
+  // water at a wave crest lights up; the troughs stay dark.
+  let outer = y - 0.79 - 0.32 * (x - 0.27).powi(2);
+  let inner = y - 0.885 - 0.46 * (x - 0.88).powi(2);
+  let distance = outer.abs().min(inner.abs());
+  if distance >= 0.055 {
+    return lake;
+  }
+  let bank = super::smooth(1. - distance * 18.2);
+  let crest = super::smooth((wave + 0.22 * bank - 0.72) * 4.);
+  let light = bloom * bank * (0.07 + crest * (0.25 + 0.68 * crest));
+  [lake[0], lake[1] + 150. * light, lake[2] + 195. * light]
+}
+
+#[test]
+fn dark_reef_crests_light_up() {
+  let lake = [4., 20., 32.];
+  let glow = bloom(0.79, -18., 0.);
+  assert_eq!(bloom(0.79, 0., 0.), 0.);
+  assert_eq!(bloom(0.79, -18., 1.), 0.);
+  assert_eq!(bloom(0.61, -18., 0.), 0.);
+  assert_eq!(plankton(lake, 0.27, 0.68, 1., glow), lake);
+  assert!(plankton(lake, 0.27, 0.79, 0.9, glow)[2]
+    > plankton(lake, 0.27, 0.79, 0.2, glow)[2] + 100.);
+}
+
 fn ridges(x: f64) -> [f64; 5] {
   if !(0. ..=1.).contains(&x) {
     return super::terrain::extend(x, ridges, super::terrain::Edge::Coast);

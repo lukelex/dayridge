@@ -1616,6 +1616,11 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
         mix(lake, reflected_light, intensity * silver)
       };
       let mut water_line = terrain.water_line(scene_y, ripple, gain);
+      let bloom = if terrain == Terrain::Lagoon {
+        bora_bora::bloom(scene_y, alt, lunar)
+      } else {
+        0.
+      };
       let mut season_line = season.water_line(scene_y, gain);
       let mut lake_color = |c, col, x, wave: f64| {
         let mut lake = mix(c, tint, opacity);
@@ -1630,6 +1635,11 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
           );
         }
         let lake = water_line(lake, view.x(x), aurora.get(col));
+        let lake = if bloom > 0. {
+          bora_bora::plankton(lake, view.x(x), scene_y, wave, bloom)
+        } else {
+          lake
+        };
         // Surface highlights sit above the reef tint, but below seasonal ice.
         let lake = if surface_moon {
           moon_glint(lake, x, wave)
