@@ -1508,6 +1508,18 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
     clearance
   };
   let pillar = sun_pillar(r, alt, direct) * visibility;
+  let cascade = if pillars && hour < 0. {
+    daylight * smooth((40. - alt) / 23.) * (1. - weather.fog)
+  } else {
+    0.
+  };
+  let banks: Vec<_> = if cascade > 0. {
+    (0..width)
+      .map(|i| zhangjiajie::banks(view.x(i as f64 / w as f64), ambient.mist))
+      .collect()
+  } else {
+    Vec::new()
+  };
   let diamond = if terrain == Terrain::Fuji {
     fuji::diamond(view.x(sun_x), clearance, direct)
   } else {
@@ -2001,6 +2013,10 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
                 smooth((y - 0.25) / 0.39) * smooth((0.86 - y) / 0.25)
               };
               let density = if pillars || falls { 0.33 } else { 0.09 };
+              if !banks.is_empty() && (0.35..0.86).contains(&y) {
+                let veil = zhangjiajie::cascade(banks[col], view.x(x), y, red, blue);
+                foreground = mix(foreground, horizon, cascade * veil * 0.76);
+              }
               foreground = mix(
                 foreground,
                 horizon,
