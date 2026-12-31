@@ -186,11 +186,11 @@ use gdk_pixbuf::Pixbuf;
 
 pub(super) fn art(source: &str) -> Option<&'static [u8]> {
   match source {
-    "scene:anse" => Some(include_bytes!("anse.svg")),
-    "scene:sossusvlei" => Some(include_bytes!("sossusvlei.svg")),
-    "scene:iguazu" => Some(include_bytes!("iguazu.svg")),
-    "scene:zhangjiajie" => Some(include_bytes!("zhangjiajie.svg")),
-    "scene:arashiyama" => Some(include_bytes!("arashiyama.svg")),
+    "scene:anse" => Some(include_bytes!("../../assets/svg/anse.svg")),
+    "scene:sossusvlei" => Some(include_bytes!("../../assets/svg/sossusvlei.svg")),
+    "scene:iguazu" => Some(include_bytes!("../../assets/svg/iguazu.svg")),
+    "scene:zhangjiajie" => Some(include_bytes!("../../assets/svg/zhangjiajie.svg")),
+    "scene:arashiyama" => Some(include_bytes!("../../assets/svg/arashiyama.svg")),
     _ => None,
   }
 }
