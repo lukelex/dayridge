@@ -68,3 +68,4 @@ done
 | [kyoto](kyoto/mod.rs) | ![kyoto](kyoto/preview.png) |
 | [neuschwanstein](neuschwanstein/mod.rs) | ![neuschwanstein](neuschwanstein/preview.png) |
 | [banaue](banaue/mod.rs) | ![banaue](banaue/preview.png) |
+| [gasadalur](gasadalur/mod.rs) | ![gasadalur](gasadalur/preview.png) |

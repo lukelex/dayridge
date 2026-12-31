@@ -4,7 +4,7 @@
 
 ![Dawn over Sossusvlei, noon in Tuscany, evening on Mount Fuji and moonlight over Lofoten](assets/landscapes.jpg)
 
-Dayridge draws 38 landscapes using the position of the sun and moon.
+Dayridge draws 39 landscapes using the position of the sun and moon.
 Pick a scene, set the weather and save a PNG at your screen's resolution.
 You can also set wallpapers from your own photos, shuffle a collection or
 give each monitor a different view.
@@ -13,7 +13,7 @@ Each command runs once and exits. Rendering works offline without a display
 server. For a wallpaper that follows the day, a desktop shell or scheduler
 can [ask Dayridge when to draw the next frame](wiki/Automation.md).
 
-[Browse all 38 landscapes](src/dayridge/daylight/scenes/README.md)
+[Browse all 39 landscapes](src/dayridge/daylight/scenes/README.md)
 
 ## Render your first landscape
 

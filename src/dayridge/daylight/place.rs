@@ -56,6 +56,7 @@ impl Terrain {
       Self::Kyoto => label!("Higashiyama, Kyoto, Japan"),
       Self::Neuschwanstein => label!("Neuschwanstein, Germany"),
       Self::Banaue => label!("Banaue, Philippines"),
+      Self::Gasadalur => label!("Gásadalur, Faroe Islands"),
     }
   }
 }

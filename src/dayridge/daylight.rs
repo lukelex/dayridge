@@ -148,6 +148,7 @@ landscapes! {
   Kyoto => kyoto: "daylight/scenes/kyoto/mod.rs",
   Neuschwanstein => neuschwanstein: "daylight/scenes/neuschwanstein/mod.rs",
   Banaue => banaue: "daylight/scenes/banaue/mod.rs",
+  Gasadalur => gasadalur: "daylight/scenes/gasadalur/mod.rs",
 }
 
 pub(super) fn today() -> io::Result<String> {
