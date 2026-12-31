@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      benchmark:
+        description: Run the full Daylight performance budget
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test and build on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev librsvg2-common
+      - name: Test the library and CLI on the minimum Rust version
+        run: |
+          rustup toolchain install 1.81.0 --profile minimal
+          cargo +1.81.0 test --locked
+      - name: Build and smoke-test the release executable
+        run: |
+          cargo build --locked --release
+          target/release/dayridge render fuji "$RUNNER_TEMP/fuji.png" \
+            --at 2026-06-21T18:00:00Z --location 45,0 --season 2026-04-11 --weather sun
+          test -s "$RUNNER_TEMP/fuji.png"
+
+  benchmark:
+    name: Daylight performance budget
+    if: github.event_name == 'workflow_dispatch' && inputs.benchmark
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: lukelex/dotfiles
+          ref: 7857b0037adfc7a938827bc2cbd269119d0415dd
+          fetch-depth: 0
+          path: historical-dotfiles
+          persist-credentials: false
+      - name: Install dependencies for both renderers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libgtk-4-dev librsvg2-common libdbus-1-dev \
+            libcurl4-openssl-dev libpulse-dev libudev-dev libsqlite3-dev
+      - name: Compare against the fixed reference and previous commit
+        env:
+          DAYRIDGE_DOTFILES: ${{ github.workspace }}/historical-dotfiles
+        run: cargo test --locked --lib daylight_budget -- --ignored --nocapture
