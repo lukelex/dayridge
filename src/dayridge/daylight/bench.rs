@@ -14,8 +14,15 @@ mod budget;
 
 // Earlier releases reject unknown scene IDs. Compare new artwork against
 // scenes with comparable terrain and the same ambient scheduling class.
-fn counterpart(source: &str) -> &str {
+fn counterpart<'a>(source: &'a str, catalog: &str) -> &'a str {
+  if catalog.lines().any(|id| source.strip_prefix("scene:") == Some(id)) {
+    return source;
+  }
   match source {
+    "scene:bagan" | "scene:kyoto" | "scene:banaue" => "scene:tuscany",
+    "scene:meteora" | "scene:neuschwanstein" => "scene:dolomites",
+    "scene:santorini" | "scene:ha-long-bay" | "scene:gasadalur" => "scene:geiranger",
+    "scene:moraine-lake" => "scene:patagonia",
     "scene:kirkjufell" => "scene:lofoten",
     "scene:mount-bromo" => "scene:dolomites",
     "scene:lake-tekapo" | "scene:mont-saint-michel" => "scene:geiranger",
@@ -26,10 +33,19 @@ fn counterpart(source: &str) -> &str {
   }
 }
 
-fn predates_expansion(bin: &Path) -> bool {
+fn catalog(bin: &Path) -> String {
   let output = Command::new(bin).arg("scenes").output().unwrap();
   assert!(output.status.success());
-  !String::from_utf8(output.stdout).unwrap().lines().any(|s| s == "kirkjufell")
+  String::from_utf8(output.stdout).unwrap()
+}
+
+#[test]
+fn comparisons_keep_every_id_available_in_the_reference() {
+  let old = "kirkjufell\nmont-saint-michel\n";
+  assert_eq!(counterpart("scene:kirkjufell", old), "scene:kirkjufell");
+  assert_eq!(counterpart("scene:kirkjufell", ""), "scene:lofoten");
+  assert_eq!(counterpart("scene:kyoto", old), "scene:tuscany");
+  assert_eq!(counterpart("scene:kyoto", "kyoto\n"), "scene:kyoto");
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -88,12 +104,12 @@ fn measure(bin: &Path, cache: &Path, request: &str) -> Frame {
 fn scheduled_frames() {
   let root = tempfile::tempdir().unwrap();
   let baseline = env::var_os("DAYLIGHT_BASELINE");
-  let legacy = baseline.as_ref().is_some_and(|bin| predates_expansion(Path::new(bin)));
+  let available = baseline.as_ref().map(|bin| catalog(Path::new(bin)));
   let current = env::var_os("DAYLIGHT_BIN").unwrap_or_else(|| "target/release/dayridge".into());
   println!("width,scene,pass,wall_ms,cpu_ms,rss_kib");
   for (width, height) in [(1920, 1080), (3840, 2160), (5120, 1440)] {
     for source in super::SCENES {
-      if legacy && counterpart(source) != source {
+      if available.as_ref().is_some_and(|ids| counterpart(source, ids) != source) {
         continue;
       }
       let label = format!(
@@ -285,7 +301,7 @@ fn compare(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)]) {
 fn paired(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)], history: Option<&str>) {
   let root = tempfile::tempdir().unwrap();
   let baseline = env::var_os("DAYLIGHT_BASELINE").expect("set DAYLIGHT_BASELINE to the old binary");
-  let legacy = predates_expansion(Path::new(&baseline));
+  let available = catalog(Path::new(&baseline));
   let current = env::var_os("DAYLIGHT_BIN").unwrap_or_else(|| "target/release/dayridge".into());
   println!("width,scene,pass,season,build,wall_ms,cpu_ms,rss_kib");
   for (width, height) in [(1920, 1080), (3840, 2160), (5120, 1440)] {
@@ -337,9 +353,7 @@ fn paired(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)], history: 
             }
           }
           let req = request.to_string();
-          if legacy {
-            request["source"] = json!(counterpart(source));
-          }
+          request["source"] = json!(counterpart(source, &available));
           let base = request.to_string();
           let date = if matches!(
             history,

@@ -52,6 +52,11 @@ and the Serengeti with Tuscany, and the other three dry rock landscapes
 with Grand Canyon. These comparisons use the same frame caps and thresholds.
 Pixel parity applies only to scenes present in both releases.
 
+For references missing the nine later scenes, compare Bagan, Kyoto and
+Banaue with Tuscany; Meteora and Neuschwanstein with the Dolomites;
+Santorini, Ha Long Bay and Gásadalur with Geiranger; and Moraine Lake
+with Patagonia. Use the original ID whenever the reference lists it.
+
 The same thresholds apply separately to 14 additional scene and weather
 combinations at all three resolutions:
 

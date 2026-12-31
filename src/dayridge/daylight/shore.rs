@@ -18,6 +18,7 @@ pub(super) struct Shore {
   palette: [Color; 10],
   scale: f64,
   width: usize,
+  stride: usize,
   left: isize,
   bottom: f64,
 }
@@ -40,14 +41,18 @@ impl Shore {
     let scale = w as f64 / (1600. * view.span);
     let left = ((x - 1600. * view.left) * scale).round() as isize;
     let width = (width * scale).ceil() as usize;
+    // The ten palette entries fit in four bits. Pack pairs on each row
+    // to keep large village silhouettes below a MiB at 4K.
+    let stride = width.div_ceil(2);
     let lit = |c: Color| std::array::from_fn(|i| c[i] * gain[i]);
     let mut s = Self {
       gain,
       scale,
       width,
+      stride,
       left,
       bottom,
-      pixels: vec![0; width * (height * scale).ceil() as usize],
+      pixels: vec![0; stride * (height * scale).ceil() as usize],
       palette: [
         [0.; 3],
         lit([23., 32., 43.]),
@@ -248,7 +253,8 @@ impl Shore {
       return None;
     }
     let row = ((self.bottom - y * 900.) * self.scale) as usize;
-    let &ink = self.pixels.get(row * self.width + x)?;
+    let pair = *self.pixels.get(row * self.stride + x / 2)?;
+    let ink = (pair >> ((x & 1) * 4)) & 15;
     (ink != 0).then(|| self.palette[ink as usize])
   }
 
@@ -283,7 +289,7 @@ impl Shore {
     self.rect(x + 56. * r, y + 46. * r, 6. * r, 14. * r, SLATE);
   }
 
-  fn pine(&mut self, x: f64, y: f64, h: f64) {
+  pub(super) fn pine(&mut self, x: f64, y: f64, h: f64) {
     self.rect(x - h * 0.01, y, h * 0.02, h * 0.97, INK);
     for i in 0..13 {
       let a = i as f64 / 13.;
@@ -306,13 +312,21 @@ impl Shore {
   fn span(&mut self, row: usize, a: f64, b: f64, ink: u8) {
     let start = ((a * self.scale).round() as usize).min(self.width);
     let end = ((b * self.scale).round() as usize).min(self.width);
-    if start < end {
-      self.pixels[row * self.width + start..row * self.width + end].fill(ink);
+    if start >= end {
+      return;
+    }
+    let line = &mut self.pixels[row * self.stride..][..self.stride];
+    if start % 2 != 0 {
+      line[start / 2] = (line[start / 2] & 0x0f) | (ink << 4);
+    }
+    line[start.div_ceil(2)..end / 2].fill(ink | (ink << 4));
+    if end % 2 != 0 {
+      line[end / 2] = (line[end / 2] & 0xf0) | ink;
     }
   }
 
   pub(super) fn rect(&mut self, x: f64, y: f64, w: f64, h: f64, ink: u8) {
-    let end = (((y + h) * self.scale).round() as usize).min(self.pixels.len() / self.width);
+    let end = (((y + h) * self.scale).round() as usize).min(self.pixels.len() / self.stride);
     for row in (y * self.scale).round() as usize..end {
       self.span(row, x, x + w, ink);
     }
@@ -322,7 +336,7 @@ impl Shore {
   pub(super) fn poly(&mut self, points: &[(f64, f64)], ink: u8) {
     let low = points.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
     let high = points.iter().map(|p| p.1).fold(0., f64::max);
-    let end = ((high * self.scale).ceil() as usize).min(self.pixels.len() / self.width);
+    let end = ((high * self.scale).ceil() as usize).min(self.pixels.len() / self.stride);
     for row in (low * self.scale) as usize..end {
       let y = (row as f64 + 0.5) / self.scale;
       let mut crossings = [0.; 16];
@@ -349,6 +363,17 @@ impl Shore {
 mod tests {
   use super::Terrain::Lofoten;
   use super::*;
+  #[test]
+  fn partial_pairs_keep_the_adjacent_ink() {
+    let view = View::new(1600, 900, Lofoten);
+    let mut s = Shore::new(Lofoten, &view, 1600, [1.; 3], 1., 0.).unwrap();
+    s.span(0, 0., 8., PINE);
+    s.span(0, 1., 5., RED);
+    s.span(0, 2., 3., WHITE);
+    for (x, ink) in [PINE, RED, WHITE, RED, RED, PINE].into_iter().enumerate() {
+      assert_eq!(s.sample(883 + x, 0.69), Some(s.palette[ink as usize]));
+    }
+  }
   #[test]
   fn landmark_stays_on_the_same_bank_when_the_camera_widens() {
     for width in [1600, 3200] {

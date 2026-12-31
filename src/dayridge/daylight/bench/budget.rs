@@ -53,6 +53,7 @@ fn daylight_budget_daily_frames() {
       let ambient_limit = match source {
         "scene:lofoten" | "scene:jokulsarlon" | "scene:kirkjufell" => limits[2],
         "scene:mont-saint-michel" | "scene:lake-tekapo" | "scene:salar-de-uyuni" => limits[1],
+        "scene:santorini" | "scene:ha-long-bay" | "scene:moraine-lake" | "scene:gasadalur" => limits[1],
         "" | "scene:anse" | "scene:iguazu" | "scene:fuji" | "scene:reynisfjara"
         | "scene:bora-bora" | "scene:milford" | "scene:highlands" | "scene:patagonia"
         | "scene:algonquin" | "scene:geiranger" => limits[1],
@@ -458,7 +459,12 @@ fn daylight_budget() {
       println!("Identical release executables");
       continue;
     }
-    let legacy = matches!(revision, FIXED | IMPORT) || super::predates_expansion(&reference);
+    // The original dotfiles worker predates the standalone scenes command.
+    let available = if matches!(revision, FIXED | IMPORT) {
+      String::new()
+    } else {
+      super::catalog(&reference)
+    };
     for source in super::super::SCENES {
       for (w, h) in SIZES {
         let mut cases = weather_cases(source);
@@ -491,9 +497,7 @@ fn daylight_budget() {
           let caches = [scratch.path().join("old"), scratch.path().join("new")];
           let payload = request.to_string();
           let mut old_request = request.clone();
-          if legacy {
-            old_request["source"] = json!(super::counterpart(source));
-          }
+          old_request["source"] = json!(super::counterpart(source, &available));
           let old_payload = old_request.to_string();
           let scene = source.strip_prefix("scene:").unwrap_or("alpine");
           let label = format!("{revision} {scene} {w} {case}");

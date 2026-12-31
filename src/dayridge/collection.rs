@@ -165,7 +165,7 @@ impl Collection {
   }
   fn report(&self, state: &Library, policy: bool, summary: bool) -> io::Result<Value> {
     let mut result = serde_json::to_value(state)?;
-    result["daylightScenes"] = json!(daylight::SCENES);
+    result["daylightScenes"] = json!(daylight::SCENES.as_slice());
     result["landscapeCollections"] = json!(daylight::COLLECTIONS);
     let cached = self.mirror.is_dir();
     let offline = state.enabled && cached;

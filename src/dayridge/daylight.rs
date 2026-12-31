@@ -48,6 +48,8 @@ struct Render {
   focus: f64,
   lightning_x: Option<f64>,
   inversion: bool,
+  sky_spans: bool,
+  relief_samples: f64,
   aurora: bool,
   moon_trail: (f64, f64),
   pigment: Color,
@@ -70,6 +72,8 @@ impl Render {
     focus: 0.5,
     lightning_x: None,
     inversion: false,
+    sky_spans: false,
+    relief_samples: 760.,
     aurora: false,
     moon_trail: (0., 0.),
     pigment: [29., 103., 129.],
@@ -1572,10 +1576,12 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   // Retain full resolution around the disc, stars and foreground artwork.
   let moon_sky = moonlight > 0. && alt <= -5. && weather.fog == 0.
     && weather.rain == 0. && !weather.snow && aurora.is_empty();
-  // Procedural scenes have their own sky effects, including Fuji's summit flare.
-  let dry_sky = rgba.is_some() && cover == 0. && weather.fog == 0. && weather.rain == 0.
+  // Opt in where the skyline has no additional effects such as Fuji's flare.
+  let dry = cover == 0. && weather.fog == 0. && weather.rain == 0.
     && !weather.snow && aurora.is_empty() && pillar == 0. && bow == 0. && storm.is_none();
-  let sky_top: Vec<_> = if (CLEARING || moon_sky) && rgba.is_none() && pixels.is_none() {
+  let dry_sky = rgba.is_some() && dry;
+  let spans = CLEARING || moon_sky || (render.sky_spans && dry);
+  let sky_top: Vec<_> = if spans && rgba.is_none() && pixels.is_none() {
     ridges
       .iter()
       .map(|r| r.iter().copied().fold(1., f64::min))
@@ -1821,10 +1827,10 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
       let mut mesas = canyon.as_ref().map(|scene| {
         let mut rocks = scene.row(terrain_v);
         let tree = scene.tree(terrain_v);
-        let mut scan = relief::scanline(&view, &ridges, move |x, k, d, _| rocks(x, k, d));
+        let mut scan = relief::scanline(&view, &ridges, render.relief_samples, move |x, k, d, _| rocks(x, k, d));
         move |col, x, k| tree(x).unwrap_or_else(|| scan(col, k, terrain_v))
       });
-      let mut landscape = relief::scanline(&view, &ridges, relief.row(terrain_v));
+      let mut landscape = relief::scanline(&view, &ridges, render.relief_samples, relief.row(terrain_v));
       let mut terrain_mist = render.mist.row(terrain_v, water, gain, ambient.mist);
       let snow_light = if fuji.is_some() {
         0.

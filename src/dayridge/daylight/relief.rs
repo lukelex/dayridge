@@ -41,6 +41,7 @@ pub(super) struct Relief {
 pub(super) fn scanline<'a>(
   view: &'a super::View,
   ridges: &'a [[f64; 5]],
+  samples: f64,
   mut paint: impl FnMut(f64, usize, f64, f64) -> Color + 'a,
 ) -> impl FnMut(usize, usize, f64) -> Color + 'a {
   // Broad rock planes and foliage vary more slowly than the skyline.
@@ -49,7 +50,7 @@ pub(super) fn scanline<'a>(
   // rows, sample the displaced material between the wave crests. The ridge
   // boundary and glint still follow the wave at every pixel.
   let width = ridges.len();
-  let stride = (width as f64 / (view.span * 760.)).round().max(1.) as usize;
+  let stride = (width as f64 / (view.span * samples)).round().max(1.) as usize;
   let step = 1. / stride as f64;
   let mut end = 0;
   let mut layer = None;
