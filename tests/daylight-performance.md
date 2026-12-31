@@ -135,7 +135,7 @@ Set `DAYLIGHT_SCENES=alpine,lofoten` to narrow the comparison to specific
 gallery entries. The test runs each scene at default noon and in low October
 sun with seasonal colors, twice per resolution, reversing build order on
 the second pass. The binaries have separate caches. Pass 0 at noon includes
-initial SVG rasterization, so compare it separately from warm frames when
+initial path rasterization, so compare it separately from warm frames when
 investigating an illustration. Set `DAYLIGHT_WEATHER=1` to run July clouds
 and January snow instead. Keep both builds fixed throughout each run.
 
@@ -227,9 +227,9 @@ absolute timings from separate sessions. All 90 decoded images matched.
 | 5120×1440 | First | 834 → 200 | 802 → 622 | 111 → 54 |
 | 5120×1440 | Next | 828 → 141 | 795 → 452 | 111 → 50 |
 
-The four illustrated scenes cache the displaced artwork and original alpha
+The five illustrated scenes cache the displaced artwork and original alpha
 plane. The two largest scheduled output slots can each retain up to 48 MiB
-of pixel data. The cache is optional: a miss rebuilds from the embedded SVG.
+of pixel data. The cache is optional: a miss redraws the scene's Cairo paths.
 At 4K Zhangjiajie took 510 ms on first render and 204 ms on the next one,
 versus 1649 and 1675 ms before.
 

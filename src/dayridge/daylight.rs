@@ -1,6 +1,5 @@
 use super::*;
 use chrono::{DateTime, Datelike, Timelike};
-use gdk_pixbuf::{prelude::PixbufLoaderExt, PixbufLoader};
 
 #[cfg(test)]
 mod bench;
@@ -8,6 +7,7 @@ mod clouds;
 mod fog;
 mod lightning;
 mod illustration;
+mod drawing;
 mod frame_png;
 mod moonlight;
 mod place;
@@ -24,7 +24,7 @@ struct Landscape {
   snowline: f64,
   ridges: fn(f64) -> [f64; 5],
   render: Render,
-  artwork: Option<&'static [u8]>,
+  artwork: Option<drawing::Draw>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -282,7 +282,7 @@ pub(super) fn advance(state: &mut Library, date: String, icon: &str) {
 use gdk_pixbuf::Pixbuf;
 
 #[cfg(test)]
-fn art(source: &str) -> Option<&'static [u8]> {
+fn art(source: &str) -> Option<drawing::Draw> {
   Terrain::new(source).landscape().artwork
 }
 
@@ -314,37 +314,6 @@ impl View {
   fn y(&self, y: f64) -> f64 {
     1. + (y - 1.) * self.height
   }
-}
-
-fn landscape(svg: &[u8], w: i32, h: i32, view: &View) -> io::Result<Pixbuf> {
-  let loader = PixbufLoader::with_type("svg").map_err(io::Error::other)?;
-  loader.set_size(w, h);
-  let adapted;
-  let source = if view.span == 1. && view.height == 1. {
-    svg
-  } else {
-    let header = format!(
-      "width=\"{w}\" height=\"{h}\" viewBox=\"{} {} {} {}\"",
-      view.left * 1600.,
-      (1. - view.height) * 900.,
-      view.span * 1600.,
-      view.height * 900.
-    );
-    adapted = std::str::from_utf8(svg)
-      .map_err(io::Error::other)?
-      .replacen(
-        "width=\"1600\" height=\"900\" viewBox=\"0 0 1600 900\"",
-        &header,
-        1,
-      );
-    adapted.as_bytes()
-  };
-  loader.write(source).map_err(io::Error::other)?;
-  loader.close().map_err(io::Error::other)?;
-  loader
-    .pixbuf()
-    .filter(|p| p.width() == w && p.height() == h && p.n_channels() == 4)
-    .ok_or_else(|| invalid("Invalid landscape layer"))
 }
 
 #[derive(Deserialize)]
@@ -1156,7 +1125,7 @@ pub(super) fn showcase(request: Value, path: &Path) -> io::Result<()> {
   paint(&serde_json::from_value(request)?, path, 1600, 900).map(|_| ())
 }
 
-// The farthest spires in zhangjiajie.svg have 44% opacity. That encodes
+// The farthest spires in Zhangjiajie have 44% opacity. That encodes
 // atmospheric distance, not holes in the rock. Only the antialiased edges
 // should reveal any of the sky behind them.
 fn pillar_coverage(alpha: u8) -> f64 {
@@ -1324,7 +1293,7 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   let bow = 0.6 * r.droplets * smooth(alt / 5.) * smooth((32. - alt) / 14.) * smooth(direct / 0.5);
   let mut photo = None;
   let layer = terrain.landscape().artwork
-    .map(|svg| illustration::load(svg, w, h, &view, path, r, terrain))
+    .map(|draw| illustration::load(draw, w, h, &view, path, r, terrain))
     .transpose()?;
   let rgba = layer.as_deref();
   let season = season::Season::new(terrain, &r.season_date)?;
@@ -1569,7 +1538,7 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   // Reflect the completed land and sky in place. With precipitation or fog
   // the last pass includes effects between the camera and the landscape;
   // in that case shade the reflected rows directly. Fuji has a near branch
-  // and the SVGs have foregrounds which must also stay out of the water.
+  // and the illustrated foregrounds must also stay out of the water.
   let mirror =
     shore < 1. && pixels.is_none() && rgba.is_none() && fuji.is_none() && !surface_weather;
   let bank = if mirror {
@@ -2321,15 +2290,14 @@ mod tests {
 
   #[test]
   fn distant_pillars_block_direct_light_but_leave_gaps_open() {
-    let layer = landscape(
+    let layer = drawing::raster(
       art("scene:zhangjiajie").unwrap(),
       1600,
       900,
       &View::new(1600, 900, Terrain::Pillars),
     )
     .unwrap();
-    let pixels = layer.read_pixel_bytes();
-    let alpha = |x: usize| pixels[380 * layer.rowstride() as usize + x * 4 + 3];
+    let alpha = |x: usize| layer[(380 * 1600 + x) * 4 + 3];
     assert!(alpha(830) < 255);
     assert_eq!(pillar_coverage(alpha(830)), 1.);
     assert_eq!(pillar_coverage(alpha(690)), 0.);
@@ -2462,16 +2430,15 @@ mod tests {
       "scene:zhangjiajie",
       "scene:arashiyama",
     ] {
-      let p = landscape(
+      let p = drawing::raster(
         art(id).unwrap(),
         640,
         360,
         &View::new(640, 360, Terrain::new(id)),
       )
       .unwrap();
-      let bytes = p.read_pixel_bytes();
-      assert_eq!(bytes[320 * 4 + 3], 0);
-      assert_eq!(bytes[359 * p.rowstride() as usize + 320 * 4 + 3], 255);
+      assert_eq!(p[320 * 4 + 3], 0);
+      assert_eq!(p[(359 * 640 + 320) * 4 + 3], 255);
     }
   }
   #[test]

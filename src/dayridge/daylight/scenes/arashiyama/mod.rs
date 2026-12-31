@@ -1,3 +1,5 @@
+mod art;
+
 use super::relief::{ROCK, WOODS};
 
 pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
@@ -12,7 +14,7 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     roughness: 0.0014,
     ..super::Render::DEFAULT
   },
-  artwork: Some(include_bytes!("../../../../../assets/svg/arashiyama.svg")),
+  artwork: Some(art::draw),
 };
 
 fn ridges(x: f64) -> [f64; 5] {

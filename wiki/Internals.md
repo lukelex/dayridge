@@ -10,8 +10,8 @@ Follow `dayridge render fuji evening.png` through the code:
    moon phase, terrain and weather to determine illumination.
 3. [`View`](../src/dayridge/daylight.rs) places the landscape in
    the requested aspect ratio. [Fuji](../src/dayridge/daylight/scenes/fuji/mod.rs)
-   has its own geometry. Other scenes use embedded SVG layers, for example
-   [Zhangjiajie](../assets/svg/zhangjiajie.svg).
+   has its own geometry. [Zhangjiajie](../src/dayridge/daylight/scenes/zhangjiajie/art.rs)
+   draws sandstone pillars and pines with reusable Cairo paths.
 4. `paint_frame` shades the sky, land and water in bands. It writes a
    temporary PNG beside the destination and publishes the completed frame
    with a rename. No display query or wallpaper setter is needed for export.

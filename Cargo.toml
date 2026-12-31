@@ -27,3 +27,4 @@ sha2 = "0.10"
 chrono = { version = "=0.4.41", default-features = false, features = ["std"] }
 x11rb = { version = "0.13", features = ["randr", "render"] }
 tempfile = { version = "3", default-features = false }
+cairo-rs = { version = "0.20", default-features = false }

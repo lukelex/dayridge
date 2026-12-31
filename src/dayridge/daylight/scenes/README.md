@@ -16,7 +16,7 @@ Alpine Lake keeps its empty protocol ID.
   highlight strength (at the shore, then added toward the viewer).
 - Choose a `climate` and set `south` for southern seasons. `aurora` also
   enables the corresponding ambient schedule. Check the daily frame budget.
-- For an optional [SVG layer](../../../../assets/svg/), see [Anse](anse/mod.rs).
+- For a cached layer drawn with Cairo, see [Anse](anse/art.rs).
   `Render::artwork` selects how the renderer interprets its colors and alpha.
 
 Regenerate previews from the project root after intentional artwork changes:

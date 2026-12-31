@@ -19,11 +19,11 @@ pub(super) fn samples(
   }
 }
 
-// Only the SVG scenes have expensive static layers. Keep displaced
+// Cache the static Cairo layers. Keep displaced
 // RGBA and the original alpha plane (moon shadows and snowfall) together.
 // Two desktop sizes, at most 48 MiB each. Previews never evict a desktop.
 pub(super) fn load(
-  svg: &[u8],
+  draw: drawing::Draw,
   w: i32,
   h: i32,
   view: &View,
@@ -40,8 +40,10 @@ pub(super) fn load(
     );
   let file = path.with_extension("layer");
   let mut hash = Sha256::new();
-  hash.update(b"warped-rgba-alpha-v2");
-  hash.update(svg);
+  // Bump this version when changing path geometry, paints or sampling.
+  hash.update(b"warped-rgba-alpha-v3");
+  hash.update(terrain.landscape().id);
+  hash.update(terrain.landscape().render.roughness.to_le_bytes());
   hash.update(w.to_le_bytes());
   hash.update(h.to_le_bytes());
   hash.update(view.left.to_le_bytes());
@@ -57,10 +59,9 @@ pub(super) fn load(
       }
     }
   }
-  let pix = landscape(svg, w, h, view)?;
-  let source = pix.read_pixel_bytes();
+  let source = drawing::raster(draw, w, h, view)?;
   let bytes = &source[..];
-  let stride = pix.rowstride() as usize;
+  let stride = w as usize * 4;
   let mut data = vec![0; len * 5];
   let (rgba, alpha) = data.split_at_mut(len * 4);
   for (dst, src) in alpha.iter_mut().zip(bytes.iter().skip(3).step_by(4)) {

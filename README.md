@@ -19,7 +19,8 @@ can [ask Dayridge when to draw the next frame](wiki/Automation.md).
 
 On **x86-64 Linux** with glibc 2.39+, GLib, GdkPixbuf and SVG support, use
 the [v0.1.0 release](https://github.com/lukelex/dayridge/releases/tag/v0.1.0).
-For [other systems or a source build](wiki/Installation.md), see the installation guide.
+Current [source builds](wiki/Installation.md) use Cairo to draw all five
+formerly SVG-based landscapes directly from Rust.
 These commands use the [GitHub CLI](https://cli.github.com/) from an account
 with repository access. Run them in an empty directory.
 

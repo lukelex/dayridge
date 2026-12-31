@@ -1,15 +1,15 @@
 # 1. Install Dayridge
 
-Rendering needs Linux, GLib, GdkPixbuf and an SVG loader. A graphical session
+Rendering from source needs Linux, GLib, GdkPixbuf and Cairo. A graphical session
 is optional. On Arch Linux, install the runtime packages:
 
 ```sh
-sudo pacman -S --needed glib2 gdk-pixbuf2 librsvg
+sudo pacman -S --needed glib2 gdk-pixbuf2 cairo
 ```
 
 On Debian or Ubuntu, the corresponding packages are `libgdk-pixbuf-2.0-0`
-and `librsvg2-common`, which pull in GLib. On systems using Glycin for image
-loading, check that your distribution's SVG loader is installed.
+and `libcairo2`, which pull in GLib. The v0.1.0 binary also needs an SVG
+loader (`librsvg` on Arch or `librsvg2-common` on Debian and Ubuntu).
 
 ## Release binary
 
@@ -30,10 +30,10 @@ if it disappears in a new terminal.
 
 ## Build from the release tag
 
-Install Rust 1.81 or newer, Cargo, a C toolchain, `pkg-config` and the GLib
-and GdkPixbuf development files. On Arch use `base-devel` and `rust` with the
+Install Rust 1.81 or newer, Cargo, a C toolchain, `pkg-config` and the GLib,
+Cairo and GdkPixbuf development files. On Arch use `base-devel` and `rust` with the
 runtime packages above. On Debian use `build-essential`, `pkg-config`,
-`libglib2.0-dev` and `libgdk-pixbuf-2.0-dev` plus a recent Rust toolchain.
+`libglib2.0-dev`, `libcairo2-dev` and `libgdk-pixbuf-2.0-dev` plus a recent Rust toolchain.
 
 ```sh
 git clone --branch v0.1.0 https://github.com/lukelex/dayridge.git
