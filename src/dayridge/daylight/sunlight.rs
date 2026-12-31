@@ -158,7 +158,7 @@ impl Sunlight {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use crate::wallpaper_studio::daylight::Terrain;
+  use crate::dayridge::daylight::Terrain;
 
   #[test]
   fn silver_keeps_snow_in_shadow_blue() {

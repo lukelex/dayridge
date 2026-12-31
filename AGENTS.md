@@ -19,7 +19,7 @@ normal build, tests and headless rendering independent of the dotfiles.
 
 ## Project boundaries
 
-- `src/main.rs` handles CLI dispatch; `src/wallpaper_studio.rs` and its
+- `src/main.rs` handles CLI dispatch; `src/dayridge.rs` and its
   submodules own rendering, collections, display state and image processing.
   Keep human diagnostics on stderr and machine-readable output on stdout.
   Preserve exit codes, JSON fields, scene IDs and internal worker invocations.
@@ -47,7 +47,7 @@ which checks used stubs and which sessions remain untested.
 ## Renderer and scheduling budgets
 
 Before editing scenes or the renderer, read the
-[scene guide](src/wallpaper_studio/AGENTS.md) and
+[scene guide](src/dayridge/AGENTS.md) and
 [benchmark procedure](tests/daylight-performance.md). Save the current
 release executable outside `target/` and capture a matching render first.
 Use `scheduled_frames` for pixel parity and `landscape_frames` for intentional

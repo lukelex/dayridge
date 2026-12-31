@@ -1,5 +1,3 @@
-use dayridge::wallpaper_studio;
-
 const HELP: &str = "\
 Dayridge — landscape rendering and Linux wallpapers
 
@@ -27,22 +25,22 @@ fn main() {
         return Ok(());
       }
       [s] if s == "scenes" => {
-        for name in wallpaper_studio::scenes() {
+        for name in dayridge::scenes() {
           println!("{name}");
         }
         return Ok(());
       }
-      [s, rest @ ..] if s == "render" => return wallpaper_studio::export(rest),
+      [s, rest @ ..] if s == "render" => return dayridge::export(rest),
       _ => {}
     }
-    if args.iter().any(|a| a == "--skip-fullscreen") && wallpaper_studio::fullscreen()? {
+    if args.iter().any(|a| a == "--skip-fullscreen") && dayridge::fullscreen()? {
       std::process::exit(3);
     }
     // Accept the same internal worker invocation as qs-backend.
     if matches!(args.as_slice(), [cmd, op, ..] if cmd == "wallpaper" && op == "--raster") {
-      return wallpaper_studio::run(&args[1..]);
+      return dayridge::run(&args[1..]);
     }
-    wallpaper_studio::run(&args)
+    dayridge::run(&args)
   })();
   if let Err(error) = result {
     eprintln!("{error}");

@@ -12,14 +12,18 @@ In a fresh, independent, single-branch clone of dotfiles at the source
 revision with no tags, run git-filter-repo 2.47.0:
 
 ```sh
+# Locate the original module before the standalone project renamed it.
+src=linux/config/quickshell/backend/src
+module=$(git ls-tree -d --name-only HEAD "$src/" | grep '/wallpaper_')
+test -n "$module" && git cat-file -e "HEAD:$module.rs" || exit 1
 git filter-repo \
   --path linux/bin/u_change_wallpaper \
   --path linux/scripts/change_wallpaper \
   --path linux/scripts/wallpaper \
   --path linux/config/system-settings/wallpaper.py \
   --path linux/config/system-settings/wallpaper-mirror.py \
-  --path linux/config/quickshell/backend/src/wallpaper_studio.rs \
-  --path linux/config/quickshell/backend/src/wallpaper_studio/ \
+  --path "$module.rs" \
+  --path "$module/" \
   --path linux/config/quickshell/backend/src/bin/qs-wallpaper.rs \
   --path linux/config/quickshell/backend/tests/daylight-performance.md \
   --path-rename linux/config/quickshell/backend/: \

@@ -3,22 +3,22 @@
 Follow `dayridge render fuji evening.png` through the code:
 
 1. [The CLI](../src/main.rs) dispatches `render` to
-   [`daylight::export`](../src/wallpaper_studio/daylight.rs). The scene,
+   [`daylight::export`](../src/dayridge/daylight.rs). The scene,
    dimensions and timestamp become a frame request.
 2. `request_at_location` fills in missing coordinates from the system time
    zone. `solar` computes the sun's elevation. The renderer combines it with
    moon phase, terrain and weather to determine illumination.
-3. [`View`](../src/wallpaper_studio/daylight.rs) places the landscape in
-   the requested aspect ratio. [Fuji](../src/wallpaper_studio/daylight/fuji.rs)
+3. [`View`](../src/dayridge/daylight.rs) places the landscape in
+   the requested aspect ratio. [Fuji](../src/dayridge/daylight/fuji.rs)
    has its own geometry. Other scenes use embedded SVG layers, for example
-   [Zhangjiajie](../src/wallpaper_studio/zhangjiajie.svg).
+   [Zhangjiajie](../src/dayridge/zhangjiajie.svg).
 4. `paint_frame` shades the sky, land and water in bands. It writes a
    temporary PNG beside the destination and publishes the completed frame
    with a rename. No display query or wallpaper setter is needed for export.
 
-The [desktop adapter](../src/wallpaper_studio/display.rs) handles display
+The [desktop adapter](../src/dayridge/display.rs) handles display
 discovery, layout changes and rollback separately. The
-[collection](../src/wallpaper_studio/collection.rs) tracks selections by
+[collection](../src/dayridge/collection.rs) tracks selections by
 original path so a mirrored image keeps its identity.
 
 ## Verify a change
@@ -32,7 +32,7 @@ target/release/dayridge render fuji check.png --size 1920x1080 \
 
 Compare the composition with the [README](../README.md). Its preview is
 a resized JPEG, so use two full PNGs for pixel comparisons. Renderer changes
-also need the [scene checks](../src/wallpaper_studio/AGENTS.md) and
+also need the [scene checks](../src/dayridge/AGENTS.md) and
 [performance tests](../tests/daylight-performance.md). The fixed historical
 comparison needs the original [dotfiles history](../HISTORY.md).
 

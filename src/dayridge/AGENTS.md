@@ -67,7 +67,7 @@ cargo build --locked --release --bin dayridge
 cache=$(mktemp -d)
 XDG_CACHE_HOME="$cache" target/release/dayridge daylightInspect \
   '{"source":"scene:fuji","time":1782064800000,"latitude":45,"longitude":0,"preview":true,"weather":"sun","seasonDate":"2026-04-11"}'
-cargo test --locked --lib wallpaper_studio::
+cargo test --locked --lib dayridge::
 ```
 
 - Inspect actual images at gallery size and full resolution. Compare matching
