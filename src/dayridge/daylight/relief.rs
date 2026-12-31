@@ -8,6 +8,7 @@ pub(super) enum Material {
   Forest,
   Grass,
   Lavender,
+  Terrace,
   Street,
   Gypsum,
   Sandstone,
@@ -165,6 +166,7 @@ impl Relief {
       let u = x + 12.;
       let light = match layer.kind {
         Lavender => super::provence::rows(x, v, canopy(u * 310.), self.side),
+        Terrace => super::banaue::paddy(x, v, k, self.side, canopy(u * 220.), folds(u * 7. + k as f64)),
         Street => super::kyoto::street(x, v, canopy(u * 150.)),
         Gypsum => super::white_sands::drift(x, k, depth, self.side),
         Sandstone => super::monument_valley::sandstone(x, v, depth, self.side, flecks(u * 219.)),

@@ -147,6 +147,7 @@ landscapes! {
   Meteora => meteora: "daylight/scenes/meteora/mod.rs",
   Kyoto => kyoto: "daylight/scenes/kyoto/mod.rs",
   Neuschwanstein => neuschwanstein: "daylight/scenes/neuschwanstein/mod.rs",
+  Banaue => banaue: "daylight/scenes/banaue/mod.rs",
 }
 
 pub(super) fn today() -> io::Result<String> {
