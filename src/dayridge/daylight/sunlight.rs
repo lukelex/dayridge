@@ -140,6 +140,10 @@ impl Sunlight {
   }
 
   pub(super) fn light(&self, c: Color, col: usize, k: usize, depth: f64, snow: f64) -> Color {
+    // Both the contrast and the shorter snow glow have faded by this depth.
+    if depth >= 0.18 {
+      return c;
+    }
     let Some(column) = self.faces.get(col) else {
       return c;
     };

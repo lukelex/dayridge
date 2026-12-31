@@ -110,6 +110,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "simd-adler32",
  "tempfile",
  "x11rb",
 ]

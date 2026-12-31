@@ -74,8 +74,34 @@ impl Terrain {
   pub(super) fn ridges(self, x: f64) -> [f64; 5] {
     (self.landscape().ridges)(x)
   }
+}
 
-  pub(super) fn mist(
+impl Mist {
+  pub(super) fn row(
+    self,
+    y: f64,
+    water: bool,
+    gain: Color,
+    offset: f64,
+  ) -> Option<impl FnMut(Color, usize, f64, f64) -> Color> {
+    // Land shares one height across the row. Directly shaded reflections
+    // displace that height at every column, so sample those individually.
+    let mut noise = super::texture_line(y * 31.);
+    let strength = smooth(1. - (y - 0.56).abs() / 0.12);
+    if matches!(self, Self::None) || (matches!(self, Self::Low) && !water && strength == 0.) {
+      return None;
+    }
+    let tint = lit([195., 206., 205.], gain);
+    Some(move |color, k, x, surface| match self {
+      Self::Low if !water => {
+        let haze = strength * noise((x + 12. + offset) * 6.);
+        mix(color, tint, 0.32 * haze)
+      }
+      _ => self.sample(color, k, x, surface, gain, offset),
+    })
+  }
+
+  fn sample(
     self,
     c: Color,
     k: usize,
@@ -84,7 +110,7 @@ impl Terrain {
     gain: Color,
     mist_offset: f64,
   ) -> Color {
-    match self.landscape().render.mist {
+    match self {
       Mist::Cascade if k == 2 && (0.15..0.32).contains(&x) => {
         let dx = x + 0.009 * texture(53. * x, v * 13.) + 0.002 * texture(22., v * 47.);
         let stream = [0.181, 0.197, 0.209, 0.23, 0.243, 0.251, 0.278]
@@ -127,7 +153,9 @@ impl Terrain {
       _ => c,
     }
   }
+}
 
+impl Terrain {
   pub(super) fn water_tint(self, sky: Color, gain: Color, depth: f64) -> Color {
     let pigment = self.landscape().render.pigment;
     mix(sky, lit(pigment, gain), 0.62 * depth)
