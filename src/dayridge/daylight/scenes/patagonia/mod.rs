@@ -12,7 +12,7 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     layers: [
       ROCK,
       (Crag, [43., 48., 82.], [194., 161., 141.]),
-      (Scree, [64., 68., 91.], [179., 163., 151.]),
+      (CliffBase, [64., 68., 91.], [179., 163., 151.]),
       (Grass, [37., 45., 64.], [156., 124., 76.]),
       (Grass, [37., 45., 64.], [156., 124., 76.]),
     ],

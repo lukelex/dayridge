@@ -24,7 +24,7 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
       (Crag, [115., 62., 73.], [229., 145., 98.]),
       (Sandstone, [113., 50., 66.], [225., 129., 77.]),
       (Sandstone, [98., 40., 59.], [220., 113., 65.]),
-      (Scree, [134., 61., 54.], [243., 148., 85.]),
+      (CliffBase, [134., 61., 54.], [243., 148., 85.]),
       (Grass, [104., 56., 52.], [212., 138., 81.]),
     ],
     ..super::Render::DEFAULT

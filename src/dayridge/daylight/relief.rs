@@ -15,6 +15,7 @@ pub(super) enum Material {
   Basalt,
   Ice,
   Scree,
+  CliffBase,
 }
 use Material::*;
 
@@ -24,7 +25,7 @@ impl Material {
   fn shadow(self, [r, g, b]: Color) -> Color {
     match self {
       Forest | Grass | Lavender | Terrace => [0.92 * r, 0.97 * g, 1.05 * b],
-      Crag | Scree | Basalt => [0.94 * r, g, 1.08 * b],
+      Crag | Scree | CliffBase | Basalt => [0.94 * r, g, 1.08 * b],
       Sandstone => [1.02 * r, 0.91 * g, 1.13 * b],
       Gypsum => [1.07 * r, 1.02 * g, 0.96 * b],
       Ice => [0.90 * r, 1.02 * g, 1.09 * b],
@@ -59,7 +60,7 @@ pub(super) fn scanline<'a>(
   view: &'a super::View,
   ridges: &'a [[f64; 5]],
   samples: f64,
-  mut paint: impl FnMut(f64, usize, f64, f64) -> Color + 'a,
+  mut paint: impl FnMut(f64, usize, f64, &[f64; 5]) -> Color + 'a,
 ) -> impl FnMut(usize, usize, f64) -> Color + 'a {
   // Broad rock planes and foliage vary more slowly than the skyline.
   // Interpolate them along each contiguous face, retaining native-resolution
@@ -78,8 +79,8 @@ pub(super) fn scanline<'a>(
       paint(
         view.x(i as f64 / width as f64),
         k,
-        (surface - ridges[i][k]).max(0.),
         surface,
+        &ridges[i],
       )
     };
     if stride == 1 {
@@ -168,14 +169,15 @@ impl Relief {
     smooth((self.snowline - y) * 14.)
   }
 
-  pub(super) fn row(&self, y: f64) -> impl FnMut(f64, usize, f64, f64) -> Color + '_ {
+  pub(super) fn row(&self, y: f64) -> impl FnMut(f64, usize, f64, &[f64; 5]) -> Color + '_ {
     let scale = 1. / (1. + self.spread * (y - 0.12)).max(0.52);
     let mut folds = texture_line(y * 8.);
     let mut facets = texture_line(y * 26.);
     let mut flecks = texture_line(y * 181.);
     let mut groves = texture_line(y * 34.);
     let mut canopy = texture_line(y * 177.);
-    move |x, k, depth, v| {
+    move |x, k, v, heights| {
+      let depth = (v - heights[k]).max(0.);
       let layer = &self.layers[k];
       let u = x + 12.;
       let light = match layer.kind {
@@ -223,7 +225,7 @@ impl Relief {
           let color = super::jokulsarlon::transmit(color, self.ice_sun, x, depth, lip, seam);
           return mix(color, self.sky, layer.mist * smooth(depth * 4.7));
         }
-        Crag | Scree => {
+        Crag | Scree | CliffBase => {
           // Splay erosion channels down the flanks. Narrow fractures interrupt
           // the larger rock faces and collect snow below the main snowline.
           let radial = (x - self.summit) * scale;
@@ -244,10 +246,19 @@ impl Relief {
             let haze = layer.mist * smooth(depth * 4.7);
             return mix(mix(rock, self.sky, haze), snow, cover);
           }
-          if layer.kind == Scree {
-            0.31 + 0.42 * light + chip * 0.14
-          } else {
+          if layer.kind == Crag {
             light
+          } else {
+            let scree = 0.31 + 0.42 * light + chip * 0.14;
+            // Only these slopes touch the wall behind them. Taper along
+            // its foot and break up the edge with existing rock facets.
+            if layer.kind == CliffBase && depth < 0.04 {
+              let wall = heights[k] - heights[k.saturating_sub(1)];
+              let contact = smooth((wall - 0.04) * 6.) * smooth(1. - depth * (32. + 12. * face));
+              scree - 0.20 * contact
+            } else {
+              scree
+            }
           }
         }
       };
@@ -276,6 +287,20 @@ mod tests {
   }
 
   #[test]
+  fn contact_shade_stays_at_the_foot_of_a_cliff() {
+    let terrain = Terrain::MonumentValley;
+    let season = Season::new(terrain, "").unwrap();
+    let relief = Relief::new(terrain, &season, [1.; 3], [195.; 3], 0., 0.);
+    let sample = |height, depth| {
+      let heights = [0.5, 0.5, 0.6 - height, 0.6, 0.8];
+      relief.row(0.6 + depth)(0.25, 3, 0.6 + depth, &heights)[0]
+    };
+    assert!(sample(0.3, 0.) < sample(0.01, 0.));
+    assert_eq!(sample(0.3, 0.05), sample(0.01, 0.05));
+    assert_eq!(sample(-0.1, 0.), sample(0.01, 0.));
+  }
+
+  #[test]
   fn lit_flanks_follow_the_sun_and_ice_has_a_bright_lip() {
     let season = Season::new(Lofoten, "").unwrap();
     let draw = |terrain, side| Relief::new(terrain, &season, [1.; 3], [195.; 3], side, 0.);
@@ -286,11 +311,12 @@ mod tests {
     let mut balance = [0., 0.];
     for i in 0..100 {
       let x = i as f64 / 100.;
-      balance[i / 50] += left(x, 1, 0.1, 0.42)[0] - right(x, 1, 0.1, 0.42)[0];
+      let heights = [0.32; 5];
+      balance[i / 50] += left(x, 1, 0.42, &heights)[0] - right(x, 1, 0.42, &heights)[0];
     }
     assert!(balance[0] > 0. && balance[1] < 0.);
     let lagoon = draw(Glacier, 0.);
     let mut ice = lagoon.row(0.58);
-    assert!(ice(0.62, 4, 0.001, 0.58)[0] > ice(0.62, 4, 0.08, 0.58)[0]);
+    assert!(ice(0.62, 4, 0.58, &[0.579; 5])[0] > ice(0.62, 4, 0.58, &[0.5; 5])[0]);
   }
 }

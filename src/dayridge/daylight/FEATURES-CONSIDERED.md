@@ -65,7 +65,6 @@ frame deadlines, palettes, ridge profiles and scanlines.
 
 | Idea | First experiment |
 | --- | --- |
-| Terrain contact shadows | Darken only known contact points, such as the foot of a cliff on a beach. |
 | Cloud shadows | Project coarse patches of existing cloud noise over Tuscany and the Highlands. Check clear and overcast limits. |
 | Water shadowing | Suppress direct glints beneath cliffs in Geiranger while retaining reflected terrain. |
 | Shadows between ridges | Give a prominent peak an explicit receiving slope across a valley. Check both light directions. |
@@ -77,6 +76,8 @@ Ridge shadows fade with each layer's haze. Exposed faces keep their direct
 light, and reflections use the same softened shadows as the terrain.
 The terrain palettes give shaded sandstone a burgundy tint, gypsum a
 warmer tone and ice a blue tint. Shaded snow shifts toward violet at sunset.
+In the Dolomites, Patagonia and Monument Valley, contact shading grounds
+cliffs where the walls meet scree. It fades as the cliff height diminishes.
 
 ### Light, landscape and water
 

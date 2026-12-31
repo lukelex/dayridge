@@ -1840,7 +1840,9 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
       let mut mesas = canyon.as_ref().map(|scene| {
         let mut rocks = scene.row(terrain_v);
         let tree = scene.tree(terrain_v);
-        let mut scan = relief::scanline(&view, &ridges, render.relief_samples, move |x, k, d, _| rocks(x, k, d));
+        let mut scan = relief::scanline(&view, &ridges, render.relief_samples, move |x, k, v, heights| {
+          rocks(x, k, (v - heights[k]).max(0.))
+        });
         move |col, x, k| tree(x).unwrap_or_else(|| scan(col, k, terrain_v))
       });
       let mut landscape = relief::scanline(&view, &ridges, render.relief_samples, relief.row(terrain_v));
