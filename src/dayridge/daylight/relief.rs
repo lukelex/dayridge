@@ -7,6 +7,9 @@ pub(super) enum Material {
   Crag,
   Forest,
   Grass,
+  Lavender,
+  Gypsum,
+  Sandstone,
   Basalt,
   Ice,
   Scree,
@@ -159,6 +162,9 @@ impl Relief {
       let layer = &self.layers[k];
       let u = x + 12.;
       let light = match layer.kind {
+        Lavender => super::provence::rows(x, v, canopy(u * 310.), self.side),
+        Gypsum => super::white_sands::drift(x, k, depth, self.side),
+        Sandstone => super::monument_valley::sandstone(x, v, depth, self.side, flecks(u * 219.)),
         Forest | Grass => {
           let wood = layer.kind == Forest;
           let crown = canopy(u * if wood { 346. } else { 138. });

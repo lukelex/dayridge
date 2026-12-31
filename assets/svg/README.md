@@ -1,6 +1,6 @@
 # SVG artwork
 
-`dayridge.svg` is the logo. Five of the 19 landscapes use SVG layers:
+`dayridge.svg` is the logo. Five of the 30 landscapes use SVG layers:
 Anse Source d’Argent, Arashiyama, Iguazú Falls, Sossusvlei and Zhangjiajie.
 The [renderer](../../src/dayridge/daylight.rs) embeds these layers at build
 time and adds lighting, weather and other details when it draws a frame.

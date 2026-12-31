@@ -2,15 +2,15 @@
 //! once, then sample it in both the scene and the rippled reflection.
 use super::{mix, noise, Color, Terrain, View};
 
-const INK: u8 = 1;
-const SLATE: u8 = 2;
-const RED: u8 = 3;
-const RUST: u8 = 4;
-const WHITE: u8 = 5;
-const LIGHT: u8 = 6;
-const WOOD: u8 = 7;
-const STRAW: u8 = 8;
-const PINE: u8 = 9;
+pub(super) const INK: u8 = 1;
+pub(super) const SLATE: u8 = 2;
+pub(super) const RED: u8 = 3;
+pub(super) const RUST: u8 = 4;
+pub(super) const WHITE: u8 = 5;
+pub(super) const LIGHT: u8 = 6;
+pub(super) const WOOD: u8 = 7;
+pub(super) const STRAW: u8 = 8;
+pub(super) const PINE: u8 = 9;
 
 pub(super) struct Shore {
   gain: Color,
@@ -252,7 +252,11 @@ impl Shore {
     (ink != 0).then(|| self.palette[ink as usize])
   }
 
-  fn cabin(&mut self, x: f64, y: f64, r: f64) {
+  pub(super) fn tint(&mut self, index: u8, rgb: Color, emission: f64) {
+    self.palette[index as usize] = std::array::from_fn(|i| rgb[i] * self.gain[i].max(emission));
+  }
+
+  pub(super) fn cabin(&mut self, x: f64, y: f64, r: f64) {
     let p = |a: f64, b: f64| (x + a * r, y + b * r);
     self.rect(x, y, 88. * r, 33. * r, RUST);
     self.poly(
@@ -307,7 +311,7 @@ impl Shore {
     }
   }
 
-  fn rect(&mut self, x: f64, y: f64, w: f64, h: f64, ink: u8) {
+  pub(super) fn rect(&mut self, x: f64, y: f64, w: f64, h: f64, ink: u8) {
     let end = (((y + h) * self.scale).round() as usize).min(self.pixels.len() / self.width);
     for row in (y * self.scale).round() as usize..end {
       self.span(row, x, x + w, ink);
@@ -315,7 +319,7 @@ impl Shore {
   }
 
   // Pair intersections so gaps between gables and branches stay open.
-  fn poly(&mut self, points: &[(f64, f64)], ink: u8) {
+  pub(super) fn poly(&mut self, points: &[(f64, f64)], ink: u8) {
     let low = points.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
     let high = points.iter().map(|p| p.1).fold(0., f64::max);
     let end = ((high * self.scale).ceil() as usize).min(self.pixels.len() / self.width);

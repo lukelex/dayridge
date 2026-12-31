@@ -30,6 +30,7 @@ pub(super) fn detail(x: f64, k: usize, edge: f64) -> f64 {
 }
 
 pub(super) enum Edge {
+  Plain,
   Hills,
   Coast,
   Beach,
@@ -44,6 +45,10 @@ pub(super) fn extend(x: f64, ridges: fn(f64) -> [f64; 5], style: Edge) -> [f64; 
     let layer = k as u32;
     let start = 1. + edge * 2.;
     let relief = ridge(start + distance, layer) - ridge(start, layer) + 0.42 * distance;
+    // Keep low horizons open on ultrawide displays.
+    if matches!(style, Edge::Plain) {
+      return heights[k] + 0.12 * relief;
+    }
     let wing = match style {
       Edge::Beach if edge == 0. => heights[k] + 0.06 * distance,
       Edge::Beach | Edge::Coast => 0.49 + 0.052 * k as f64,

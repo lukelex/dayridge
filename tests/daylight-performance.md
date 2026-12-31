@@ -45,7 +45,14 @@ Run `cargo test --locked --lib daylight_budget_daily_frames` for the
 schedule check alone. A change that adds frames fails even when each
 individual frame stays within its CPU budget.
 
-The same thresholds apply separately to 12 additional scene and weather
+For revisions predating the 30-scene gallery, compare Kirkjufell with
+Lofoten, Mount Bromo with the Dolomites, Lake Tekapo and Mont-Saint-Michel
+with Geiranger, and Uyuni with the Highlands. Compare Provence, White Sands
+and the Serengeti with Tuscany, and the other three dry rock landscapes
+with Grand Canyon. These comparisons use the same frame caps and thresholds.
+Pixel parity applies only to scenes present in both releases.
+
+The same thresholds apply separately to 14 additional scene and weather
 combinations at all three resolutions:
 
 | Scene | Conditions |
@@ -54,7 +61,8 @@ combinations at all three resolutions:
 | Fuji | Lightning, accumulating snow, sun pillar |
 | Milford Sound | Mist after fog, rainbow after rain |
 | Bora Bora | Rain, increasing cloud cover |
-| Lofoten and Jökulsárlón | Active aurora in each scene |
+| Lofoten, Jökulsárlón and Kirkjufell | Active aurora in each scene |
+| Mount Bromo | Morning inversion |
 
 Each case has isolated caches. For transitions, an earlier observation
 is written before timing each frame. `weather_cases_activate_the_expected_effects`

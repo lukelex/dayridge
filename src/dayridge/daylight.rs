@@ -125,6 +125,17 @@ landscapes! {
   Glacier => jokulsarlon: "daylight/scenes/jokulsarlon/mod.rs",
   Bamboo => arashiyama: "daylight/scenes/arashiyama/mod.rs",
   Canyon => canyon: "daylight/scenes/grand-canyon/mod.rs",
+  Kirkjufell => kirkjufell: "daylight/scenes/kirkjufell/mod.rs",
+  MountBromo => mount_bromo: "daylight/scenes/mount-bromo/mod.rs",
+  LakeTekapo => lake_tekapo: "daylight/scenes/lake-tekapo/mod.rs",
+  Provence => provence: "daylight/scenes/provence/mod.rs",
+  WhiteSands => white_sands: "daylight/scenes/white-sands/mod.rs",
+  Kilauea => kilauea: "daylight/scenes/kilauea/mod.rs",
+  MonumentValley => monument_valley: "daylight/scenes/monument-valley/mod.rs",
+  Serengeti => serengeti: "daylight/scenes/serengeti/mod.rs",
+  Cappadocia => cappadocia: "daylight/scenes/cappadocia/mod.rs",
+  SalarDeUyuni => salar_de_uyuni: "daylight/scenes/salar-de-uyuni/mod.rs",
+  MontSaintMichel => mont_saint_michel: "daylight/scenes/mont-saint-michel/mod.rs",
 }
 
 pub(super) fn today() -> io::Result<String> {

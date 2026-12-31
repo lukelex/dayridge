@@ -51,7 +51,8 @@ fn daylight_budget_daily_frames() {
       .timestamp_millis();
     for source in super::super::SCENES {
       let ambient_limit = match source {
-        "scene:lofoten" | "scene:jokulsarlon" => limits[2],
+        "scene:lofoten" | "scene:jokulsarlon" | "scene:kirkjufell" => limits[2],
+        "scene:mont-saint-michel" | "scene:lake-tekapo" | "scene:salar-de-uyuni" => limits[1],
         "" | "scene:anse" | "scene:iguazu" | "scene:fuji" | "scene:reynisfjara"
         | "scene:bora-bora" | "scene:milford" | "scene:highlands" | "scene:patagonia"
         | "scene:algonquin" | "scene:geiranger" => limits[1],
@@ -103,7 +104,8 @@ fn weather_cases(source: &str) -> Vec<(&'static str, serde_json::Value, &'static
       add("rain", 0, "cloud-rain", 26, "");
       add("clouds-forming", -4, "cloud", 26, "sun");
     }
-    "scene:lofoten" | "scene:jokulsarlon" => add("aurora", 60, "moon", 8, ""),
+    "scene:lofoten" | "scene:jokulsarlon" | "scene:kirkjufell" => add("aurora", 60, "moon", 8, ""),
+    "scene:mount-bromo" => add("inversion", -7, "sun", 2, ""),
     _ => (),
   }
   cases
@@ -167,7 +169,7 @@ fn weather_cases_activate_the_expected_effects() {
       count += 1;
     }
   }
-  assert_eq!(count, 12);
+  assert_eq!(count, 14);
 }
 
 // Read only at replay boundaries. This includes the display and every other
@@ -456,6 +458,7 @@ fn daylight_budget() {
       println!("Identical release executables");
       continue;
     }
+    let legacy = matches!(revision, FIXED | IMPORT) || super::predates_expansion(&reference);
     for source in super::super::SCENES {
       for (w, h) in SIZES {
         let mut cases = weather_cases(source);
@@ -487,6 +490,11 @@ fn daylight_budget() {
           let scratch = tempfile::tempdir_in(root).unwrap();
           let caches = [scratch.path().join("old"), scratch.path().join("new")];
           let payload = request.to_string();
+          let mut old_request = request.clone();
+          if legacy {
+            old_request["source"] = json!(super::counterpart(source));
+          }
+          let old_payload = old_request.to_string();
           let scene = source.strip_prefix("scene:").unwrap_or("alpine");
           let label = format!("{revision} {scene} {w} {case}");
           let mut pairs = vec![];
@@ -496,7 +504,7 @@ fn daylight_budget() {
                 seed_weather(cache, &request, previous);
               }
             }
-            let old = || measure(&reference, &caches[0], &payload);
+            let old = || measure(&reference, &caches[0], &old_payload);
             let new = || measure(&candidate, &caches[1], &payload);
             let pair = if pass % 2 == 0 {
               (old(), new())

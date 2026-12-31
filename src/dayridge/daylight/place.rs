@@ -37,6 +37,17 @@ impl Terrain {
       Self::Glacier => label!("Jökulsárlón, Iceland"),
       Self::Bamboo => label!("Arashiyama, Japan"),
       Self::Canyon => label!("Grand Canyon, USA"),
+      Self::Kirkjufell => label!("Kirkjufell, Iceland"),
+      Self::MountBromo => label!("Mount Bromo, Indonesia"),
+      Self::LakeTekapo => label!("Lake Tekapo, New Zealand"),
+      Self::Provence => label!("Valensole, France"),
+      Self::WhiteSands => label!("White Sands, USA"),
+      Self::Kilauea => label!("Kīlauea, Hawaii"),
+      Self::MonumentValley => label!("Monument Valley, USA"),
+      Self::Serengeti => label!("Serengeti, Tanzania"),
+      Self::Cappadocia => label!("Göreme, Turkey"),
+      Self::SalarDeUyuni => label!("Salar de Uyuni, Bolivia"),
+      Self::MontSaintMichel => label!("Mont-Saint-Michel, France"),
     }
   }
 }

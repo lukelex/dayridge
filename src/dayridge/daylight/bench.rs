@@ -12,6 +12,26 @@ use std::{
 
 mod budget;
 
+// Earlier releases reject unknown scene IDs. Compare new artwork against
+// scenes with comparable terrain and the same ambient scheduling class.
+fn counterpart(source: &str) -> &str {
+  match source {
+    "scene:kirkjufell" => "scene:lofoten",
+    "scene:mount-bromo" => "scene:dolomites",
+    "scene:lake-tekapo" | "scene:mont-saint-michel" => "scene:geiranger",
+    "scene:salar-de-uyuni" => "scene:highlands",
+    "scene:provence" | "scene:white-sands" | "scene:serengeti" => "scene:tuscany",
+    "scene:monument-valley" | "scene:cappadocia" | "scene:kilauea" => "scene:grand-canyon",
+    _ => source,
+  }
+}
+
+fn predates_expansion(bin: &Path) -> bool {
+  let output = Command::new(bin).arg("scenes").output().unwrap();
+  assert!(output.status.success());
+  !String::from_utf8(output.stdout).unwrap().lines().any(|s| s == "kirkjufell")
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Frame {
   cpu_us: i64,
@@ -68,10 +88,14 @@ fn measure(bin: &Path, cache: &Path, request: &str) -> Frame {
 fn scheduled_frames() {
   let root = tempfile::tempdir().unwrap();
   let baseline = env::var_os("DAYLIGHT_BASELINE");
+  let legacy = baseline.as_ref().is_some_and(|bin| predates_expansion(Path::new(bin)));
   let current = env::var_os("DAYLIGHT_BIN").unwrap_or_else(|| "target/release/dayridge".into());
   println!("width,scene,pass,wall_ms,cpu_ms,rss_kib");
   for (width, height) in [(1920, 1080), (3840, 2160), (5120, 1440)] {
     for source in super::SCENES {
+      if legacy && counterpart(source) != source {
+        continue;
+      }
       let label = format!(
         "{width},{}",
         source.strip_prefix("scene:").unwrap_or("alpine")
@@ -261,6 +285,7 @@ fn compare(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)]) {
 fn paired(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)], history: Option<&str>) {
   let root = tempfile::tempdir().unwrap();
   let baseline = env::var_os("DAYLIGHT_BASELINE").expect("set DAYLIGHT_BASELINE to the old binary");
+  let legacy = predates_expansion(Path::new(&baseline));
   let current = env::var_os("DAYLIGHT_BIN").unwrap_or_else(|| "target/release/dayridge".into());
   println!("width,scene,pass,season,build,wall_ms,cpu_ms,rss_kib");
   for (width, height) in [(1920, 1080), (3840, 2160), (5120, 1440)] {
@@ -312,6 +337,10 @@ fn paired(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)], history: 
             }
           }
           let req = request.to_string();
+          if legacy {
+            request["source"] = json!(counterpart(source));
+          }
+          let base = request.to_string();
           let date = if matches!(
             history,
             Some("clouds" | "last-rain" | "pillar" | "inversion")
@@ -328,7 +357,7 @@ fn paired(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)], history: 
             run(
               Path::new(bin),
               &root.path().join(name),
-              &req,
+              if name == "base" { &base } else { &req },
               &format!("{width},{scene},{pass},{date},{name}"),
             );
           }
