@@ -50,6 +50,33 @@ pub(super) struct Sunlight {
 }
 
 impl Sunlight {
+  // Smaller y means higher ground. Sample both walls of a hollow at two
+  // distances so an open slope or a lone cliff doesn't acquire an outline.
+  // Reuse the crest falloff in light(), including in water reflections.
+  pub(super) fn occlude(&mut self, ridges: &[[f64; 5]], view: &View) {
+    let width = ridges.len();
+    let step = view.span * (16. / 9.) / width as f64;
+    let near = (0.024 / step).round().max(1.) as usize;
+    let far = 3 * near;
+    let scale = 1. / (near as f64 * step);
+    self.faces.resize(width, [Face::default(); 6]);
+    for (i, column) in self.faces.iter_mut().enumerate() {
+      let left = &ridges[i.saturating_sub(near)];
+      let right = &ridges[(i + near).min(width - 1)];
+      let west = &ridges[i.saturating_sub(far)];
+      let east = &ridges[(i + far).min(width - 1)];
+      for k in 0..5 {
+        let y = ridges[i][k];
+        let a = (y - left[k]).max((y - west[k]) / 3.);
+        let b = (y - right[k]).max((y - east[k]) / 3.);
+        let shelter = a.min(b);
+        if shelter > 0. {
+          column[k].contrast -= 0.13 * smooth(shelter * scale);
+        }
+      }
+    }
+  }
+
   pub(super) fn moonlit(
     ridges: &[[f64; 5]],
     art: Option<&[u8]>,
@@ -205,6 +232,31 @@ impl Sunlight {
 mod tests {
   use super::*;
   use crate::dayridge::daylight::Terrain;
+
+  #[test]
+  fn enclosed_notches_lose_skylight_even_under_clouds() {
+    let sample = |width: usize, slope: f64, direct: f64| {
+      let view = View::new(width as i32, width as i32 * 9 / 16, Terrain::Alpine);
+      let ridges: Vec<_> = (0..width).map(|i| {
+        let x = (i as f64 / width as f64 - 0.5) * (16. / 9.);
+        [0.5 - x.abs() * slope, 0.5 + x, 0.5, 0.5 + x.abs(), 0.5]
+      }).collect();
+      let mut light = Sunlight::new(&ridges, None, width * 9 / 16, &view, 30., 1., direct);
+      light.occlude(&ridges, &view);
+      let red = |k, depth| light.light([100.; 3], width / 2, k, depth, 0.)[0];
+      assert_eq!(red(0, 0.18), 100.);
+      if direct == 0. {
+        for k in 1..5 {
+          assert_eq!(red(k, 0.), 100.);
+        }
+      }
+      red(0, 0.)
+    };
+    let valley = sample(1600, 0.7, 0.);
+    assert!(valley < sample(1600, 0.3, 0.));
+    assert!((valley - sample(3200, 0.7, 0.)).abs() < 0.01);
+    assert!(sample(1600, 0.7, 1.) < sample(1600, 0., 1.));
+  }
 
   #[test]
   fn painted_faces_lose_contrast_under_high_or_diffuse_light() {

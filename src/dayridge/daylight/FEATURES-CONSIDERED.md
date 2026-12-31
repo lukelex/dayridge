@@ -58,6 +58,21 @@ light, noctilucent summer clouds and green flashes at clear ocean sunsets.
 The first shortlist was the Milky Way, light shafts, bioluminescence,
 noctilucent clouds and backlit ice.
 
+### Future shadow improvements
+
+Evaluate each effect separately against the rendering budgets. Reuse existing
+frame deadlines, palettes, ridge profiles and scanlines.
+
+| Idea | First experiment |
+| --- | --- |
+| Atmospheric fading | Reduce distant shadow contrast with the existing layer haze in Patagonia. |
+| Material-specific shadow colors | Compare cool snow, muted sand and red sandstone using per-frame palettes. |
+| Terrain contact shadows | Darken only known contact points, such as the foot of a cliff on a beach. |
+| Cloud shadows | Project coarse patches of existing cloud noise over Tuscany and the Highlands. Check clear and overcast limits. |
+| Water shadowing | Suppress direct glints beneath cliffs in Geiranger while retaining reflected terrain. |
+| Shadows between ridges | Give a prominent peak an explicit receiving slope across a valley. Check both light directions. |
+| Vegetation cluster shadows | Ground groups of trees with a shared footprint instead of projecting every leaf. |
+
 ## Implemented features
 
 ### Light, landscape and water

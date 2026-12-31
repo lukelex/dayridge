@@ -1407,7 +1407,7 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   };
   let sample_radius = (0.005 * w as f64 / view.span).round().max(1.) as usize;
   // A ridge's exposure is shared by every row, including its reflection.
-  let sunlight = if alt <= -5. && moonlight > 0. && photo.is_none() {
+  let mut sunlight = if alt <= -5. && moonlight > 0. && photo.is_none() {
     sunlight::Sunlight::moonlit(&ridges, rgba, &view, &moon, moonlight * smooth((-alt - 5.) / 5.))
   } else {
     sunlight::Sunlight::new(&ridges, rgba, h as usize, &view, alt, hour, direct)
@@ -1435,6 +1435,10 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   } else {
     vec![]
   };
+  // Snow retention uses direct exposure, before we account for ambient shade.
+  if photo.is_none() && matches!(render.painter, Painter::Relief | Painter::Volcano) {
+    sunlight.occlude(&ridges, &view);
+  }
   let base = mix([8., 16., 34.], season.base(terrain.base()), daylight);
   let ambient = Ambient::at(r.time, r.ambient && photo.is_none());
   let aurora = terrain.aurora(alt, direct, lunar, r.time + ambient.aurora_ms, w);
