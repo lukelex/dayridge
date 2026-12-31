@@ -62,3 +62,4 @@ done
 | [mont-saint-michel](mont-saint-michel/mod.rs) | ![mont-saint-michel](mont-saint-michel/preview.png) |
 | [bagan](bagan/mod.rs) | ![bagan](bagan/preview.png) |
 | [santorini](santorini/mod.rs) | ![santorini](santorini/preview.png) |
+| [ha-long-bay](ha-long-bay/mod.rs) | ![ha-long-bay](ha-long-bay/preview.png) |
