@@ -18,6 +18,21 @@ pub(super) enum Material {
 }
 use Material::*;
 
+impl Material {
+  // Tint the shaded end of each palette before applying the sky haze.
+  // Preserve the location's base colors, including seasonal foliage.
+  fn shadow(self, [r, g, b]: Color) -> Color {
+    match self {
+      Forest | Grass | Lavender | Terrace => [0.92 * r, 0.97 * g, 1.05 * b],
+      Crag | Scree | Basalt => [0.94 * r, g, 1.08 * b],
+      Sandstone => [1.02 * r, 0.91 * g, 1.13 * b],
+      Gypsum => [1.07 * r, 1.02 * g, 0.96 * b],
+      Ice => [0.90 * r, 1.02 * g, 1.09 * b],
+      Street => [r, g, b],
+    }
+  }
+}
+
 pub(super) type Palette = (Material, Color, Color);
 pub(super) const ROCK: Palette = (Crag, [39., 54., 83.], [148., 156., 164.]);
 pub(super) const WOODS: Palette = (Forest, [12., 37., 49.], [71., 115., 86.]);
@@ -115,15 +130,14 @@ impl Relief {
       let haze = render.haze_by_layer[k];
       let tint = |c, patch| {
         let c = lit(c);
-        let c = if matches!(kind, Forest | Grass) {
+        if matches!(kind, Forest | Grass) {
           season.foliage(c, 0.28 + 0.14 * k as f64, patch, gain)
         } else {
           c
-        };
-        mix(c, sky, haze)
+        }
       };
-      let shade = tint(shade, 0.18);
-      let mut light = tint(light, 0.88);
+      let shade = mix(kind.shadow(tint(shade, 0.18)), sky, haze);
+      let mut light = mix(tint(light, 0.88), sky, haze);
       if kind == Crag {
         light = mix(light, [253., 142., 91.], gold * 0.63);
       }
@@ -144,7 +158,7 @@ impl Relief {
       spread,
       snowline: terrain.snowline() + season.snow_shift,
       snow: [
-        lit([144., 173., 211.]),
+        lit(mix([133., 169., 222.], [158., 153., 214.], gold)),
         mix(lit([251., 250., 247.]), [255., 172., 116.], gold * 0.76),
       ],
     }
@@ -247,6 +261,19 @@ impl Relief {
 mod tests {
   use super::Terrain::{Glacier, Lofoten};
   use super::*;
+
+  #[test]
+  fn shaded_materials_retain_distinct_colors() {
+    let gray = [100.; 3];
+    assert!(Gypsum.shadow(gray)[0] > Gypsum.shadow(gray)[2]);
+    assert!(Ice.shadow(gray)[0] < Ice.shadow(gray)[2]);
+    assert!(Sandstone.shadow(gray)[2] > Sandstone.shadow(gray)[1]);
+    assert_eq!(Street.shadow(gray), gray);
+    let season = Season::new(Lofoten, "").unwrap();
+    let snow = |gold| Relief::new(Lofoten, &season, [1.; 3], gray, 0., gold).snow[0];
+    assert!(snow(1.)[0] > snow(0.)[0]);
+    assert!(snow(1.)[2] > snow(1.)[0]);
+  }
 
   #[test]
   fn lit_flanks_follow_the_sun_and_ice_has_a_bright_lip() {

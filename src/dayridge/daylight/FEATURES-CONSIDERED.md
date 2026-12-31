@@ -65,7 +65,6 @@ frame deadlines, palettes, ridge profiles and scanlines.
 
 | Idea | First experiment |
 | --- | --- |
-| Material-specific shadow colors | Compare cool snow, muted sand and red sandstone using per-frame palettes. |
 | Terrain contact shadows | Darken only known contact points, such as the foot of a cliff on a beach. |
 | Cloud shadows | Project coarse patches of existing cloud noise over Tuscany and the Highlands. Check clear and overcast limits. |
 | Water shadowing | Suppress direct glints beneath cliffs in Geiranger while retaining reflected terrain. |
@@ -76,6 +75,8 @@ frame deadlines, palettes, ridge profiles and scanlines.
 
 Ridge shadows fade with each layer's haze. Exposed faces keep their direct
 light, and reflections use the same softened shadows as the terrain.
+The terrain palettes give shaded sandstone a burgundy tint, gypsum a
+warmer tone and ice a blue tint. Shaded snow shifts toward violet at sunset.
 
 ### Light, landscape and water
 
