@@ -1,9 +1,24 @@
-use super::{
-  mix, smooth, texture_line, Color,
-  Terrain::{self, *},
-};
+use super::{mix, smooth, texture_line, Color, Terrain};
 use chrono::{Datelike, NaiveDate};
 use std::io;
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Climate {
+  Alpine,
+  Steppe,
+  Heath,
+  Cropland,
+  SnowCap,
+  Polar,
+  Glacial,
+  Bamboo,
+  Arid,
+  Tundra,
+  Rainforest,
+  Subtropical,
+  Tropical,
+  Desert,
+}
 
 // Evaluate the calendar once per frame. The landscape determines the climate;
 // the user's coordinates still determine the sun and moon.
@@ -35,10 +50,7 @@ impl Season {
       .parse::<NaiveDate>()
       .map_err(|_| super::invalid("Invalid season date."))?;
     let year = if date.leap_year() { 366. } else { 365. };
-    let south = matches!(
-      terrain,
-      Milford | Lagoon | Dunes | Iguazu | Seychelles | Patagonia
-    );
+    let south = terrain.landscape().render.south;
     let day = (date.ordinal0() as f64 / year + if south { 0.5 } else { 0. }) * 365.;
     // Smooth overlapping windows wrap at New Year. Peaks are approximate
     // regional seasons, not forecasts of snow depth or flowering dates.
@@ -56,27 +68,29 @@ impl Season {
     s.foliage = mix(s.foliage, [120., 147., 162.], s.winter);
     s.strength = 0.20 + 0.30 * spring + 0.17 * summer + 0.55 * autumn + 0.17 * s.winter;
     s.water_tint = 0.15 * summer;
-    match terrain {
-      Alpine | Dolomites | Algonquin => {
+    use Climate::*;
+    let climate = terrain.landscape().render.climate;
+    match climate {
+      Alpine => {
         s.snow_shift = 0.32 * s.winter - 0.12 * summer + 0.055 * spring;
         s.frost = smooth((s.winter - 0.51) / 0.49);
       }
-      Patagonia => {
+      Steppe => {
         s.snow_shift = 0.19 * s.winter - 0.08 * summer;
         s.strength *= 0.52;
       }
-      Highlands => {
+      Heath => {
         s.snow_shift = 0.36 * s.winter;
         s.foliage = mix(s.foliage, [138., 82., 125.], peak(236., 40.));
       }
-      Tuscany => {
+      Cropland => {
         s.foliage = mix(s.foliage, [222., 165., 65.], summer);
         s.strength += 0.28 * summer;
       }
-      Fuji => s.snow_shift = 0.16 * s.winter - 0.19 * summer,
-      Lofoten | Glacier | Fjord => {
+      SnowCap => s.snow_shift = 0.16 * s.winter - 0.19 * summer,
+      Polar | Glacial => {
         s.snow_shift = 0.18 * s.winter - 0.24 * summer;
-        if terrain == Glacier {
+        if climate == Glacial {
           s.snow_shift *= 0.45;
         }
         s.strength *= 0.55;
@@ -85,29 +99,29 @@ impl Season {
         s.foliage = mix([48., 96., 61.], [145., 168., 71.], spring);
         s.strength = 0.42;
       }
-      Canyon => {
+      Arid => {
         s.snow_shift = 0.32 * s.winter;
         s.strength *= 0.12;
       }
-      Iceland => {
+      Tundra => {
         s.snow_shift = 0.44 * s.winter;
         s.strength *= 0.20;
       }
-      Milford => {
+      Rainforest => {
         // Evergreen rainforest and a marine fjord, even in July.
         s.snow_shift = 0.29 * s.winter + 0.12 * spring;
         s.foliage = mix([35., 82., 74.], [53., 126., 74.], summer);
         s.strength = 0.36;
       }
-      Pillars => {
+      Subtropical => {
         s.snow_shift = 0.41 * s.winter;
         s.strength *= 0.76;
       }
-      Lagoon | Seychelles | Iguazu | Dunes => {
+      Tropical | Desert => {
         // Austral summer is the wetter part of the year.
         let wet = peak(208., 138.);
         s.winter = 0.;
-        s.foliage = if terrain == Dunes {
+        s.foliage = if climate == Desert {
           mix([170., 99., 47.], [120., 102., 69.], wet)
         } else {
           mix([79., 114., 71.], [13., 114., 83.], wet)
@@ -139,7 +153,11 @@ impl Season {
     let mut sheets = texture_line(y * 75.);
     let tint = std::array::from_fn(|i| [27., 157., 167.][i] * gain[i]);
     move |c, x| {
-      let water = if self.water_tint == 0. { c } else { mix(c, tint, self.water_tint) };
+      let water = if self.water_tint == 0. {
+        c
+      } else {
+        mix(c, tint, self.water_tint)
+      };
       if self.frost == 0. {
         return water;
       }
@@ -154,6 +172,7 @@ impl Season {
 
 #[cfg(test)]
 mod tests {
+  use super::Terrain::*;
   use super::*;
   #[test]
   fn local_climates_and_disabled_defaults() {

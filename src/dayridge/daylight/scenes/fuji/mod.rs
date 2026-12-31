@@ -5,6 +5,16 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   base: [12., 68., 76.],
   shore: 0.72,
   snowline: 0.35,
+  ridges,
+  render: super::Render {
+    climate: super::season::Climate::SnowCap,
+    painter: super::Painter::Volcano,
+    focus: 0.63,
+    lightning_x: Some(0.78),
+    inversion: true,
+    moon_trail: (0.31, 0.54),
+    ..super::Render::DEFAULT
+  },
   artwork: None,
 };
 

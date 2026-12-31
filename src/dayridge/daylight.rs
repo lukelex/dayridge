@@ -15,13 +15,67 @@ mod shore;
 mod snow;
 mod sunlight;
 mod terrain;
-// Keep the published order: rotation and cached gallery slots depend on it.
 struct Landscape {
   id: &'static str,
   base: Color,
   shore: f64,
   snowline: f64,
+  ridges: fn(f64) -> [f64; 5],
+  render: Render,
   artwork: Option<&'static [u8]>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Artwork { Standard, Pillars, Falls, Dunes }
+
+#[derive(Clone, Copy, PartialEq)]
+enum Water { Plain, Reef(f64), Surf, Channel, Ice, Northern }
+
+#[derive(Clone, Copy, PartialEq)]
+enum Painter { Relief, Volcano, Farmland, Mesas }
+
+struct Render {
+  landmark: Option<shore::Landmark>,
+  mist: terrain::Mist,
+  climate: season::Climate,
+  south: bool,
+  painter: Painter,
+  layers: [relief::Palette; 5],
+  haze_by_layer: [f64; 5],
+  folds: (f64, f64),
+  roughness: f64,
+  focus: f64,
+  lightning_x: Option<f64>,
+  inversion: bool,
+  aurora: bool,
+  moon_trail: (f64, f64),
+  pigment: Color,
+  water: Water,
+  artwork: Artwork,
+  haze: f64,
+}
+
+impl Render {
+  const DEFAULT: Self = Self {
+    landmark: None,
+    mist: terrain::Mist::None,
+    climate: season::Climate::Alpine,
+    south: false,
+    painter: Painter::Relief,
+    layers: [relief::ROCK; 5],
+    haze_by_layer: [0.33, 0.14, 0.09, 0.04, 0.01],
+    folds: (0.5, 0.64),
+    roughness: 0.004,
+    focus: 0.5,
+    lightning_x: None,
+    inversion: false,
+    aurora: false,
+    moon_trail: (0., 0.),
+    pigment: [29., 103., 129.],
+    water: Water::Plain,
+    artwork: Artwork::Standard,
+    haze: 0.26,
+  };
 }
 
 macro_rules! landscapes {
@@ -31,7 +85,8 @@ macro_rules! landscapes {
     #[derive(Clone, Copy, PartialEq)]
     enum Terrain { $($variant),+ }
 
-    pub(super) const SCENES: [&str; 19] = [$($module::LANDSCAPE.id),+];
+    pub(super) const SCENES: [&str; [$($module::LANDSCAPE.id),+].len()] =
+      [$($module::LANDSCAPE.id),+];
 
     impl Terrain {
       fn new(id: &str) -> Self {
@@ -48,6 +103,7 @@ macro_rules! landscapes {
   };
 }
 
+// Keep the published order: rotation and cached gallery slots depend on it.
 landscapes! {
   Alpine => alpine_lake: "daylight/scenes/alpine-lake/mod.rs",
   Seychelles => anse: "daylight/scenes/anse/mod.rs",
@@ -231,13 +287,7 @@ impl View {
     let focus = if span >= 1. {
       0.5
     } else {
-      match terrain {
-        Terrain::Seychelles => 0.12,
-        Terrain::Fjord => 0.32,
-        Terrain::Dunes | Terrain::Iceland => 0.32,
-        Terrain::Fuji => 0.63,
-        _ => 0.5,
-      }
+      terrain.landscape().render.focus
     };
     Self {
       left: (1. - span) * focus,
@@ -648,9 +698,9 @@ fn next_frame(r: &Request, alt: f64) -> io::Result<i64> {
   let mut minutes = interval(alt);
   if r.ambient && SCENES.contains(&r.source.as_str()) {
     let terrain = Terrain::new(&r.source);
-    if matches!(terrain, Terrain::Lofoten | Terrain::Glacier) && alt < -4. {
+    if terrain.landscape().render.aurora && alt < -4. {
       minutes = minutes.min(5);
-    } else if terrain.shore() < 1. || terrain == Terrain::Iguazu {
+    } else if terrain.shore() < 1. || terrain.landscape().render.artwork == Artwork::Falls {
       minutes = minutes.min(10);
     }
   }
@@ -804,17 +854,7 @@ fn glint(base: Color, light: Color, dx: f64, wave: f64, intensity: f64, scale: f
 // Width of the silver path at the distant bank and in the foreground.
 // Keep the surf below Iceland's sand mask and the falls in their own pool.
 fn moon_trail(terrain: Terrain, depth: f64) -> f64 {
-  use Terrain::*;
-  let (far, spread) = match terrain {
-    Alpine => (0.38, 0.61),
-    Fuji | Algonquin => (0.31, 0.54),
-    Milford | Fjord => (0.43, 0.75),
-    Highlands | Patagonia => (0.48, 0.86),
-    Glacier => (0.36, 0.68),
-    Lagoon => (0.60, 1.12),
-    Seychelles | Lofoten => (0.57, 1.26),
-    _ => return 0.,
-  };
+  let (far, spread) = terrain.landscape().render.moon_trail;
   far + spread * smooth(depth)
 }
 
@@ -1230,9 +1270,10 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
   );
   let horizon = mix(horizon, [242., 132., 141.], blue * 0.52);
   let terrain = Terrain::new(&r.source);
-  let pillars = terrain == Terrain::Pillars;
-  let falls = terrain == Terrain::Iguazu;
-  let dunes = terrain == Terrain::Dunes;
+  let render = &terrain.landscape().render;
+  let pillars = render.artwork == Artwork::Pillars;
+  let falls = render.artwork == Artwork::Falls;
+  let dunes = render.artwork == Artwork::Dunes;
   let light_x = if alt > 0. {
     0.5 + 0.31 * hour.sin()
   } else {
@@ -1379,10 +1420,10 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
     relief.ice_sun = (view.x(sun_x), clearance * direct * smooth((65. - alt) / 26.));
   }
   let tuscany =
-    (terrain == Terrain::Tuscany).then(|| tuscany::Scene::new(&season, gain, horizon, side));
+    (render.painter == Painter::Farmland).then(|| tuscany::Scene::new(&season, gain, horizon, side));
   let canyon =
-    (terrain == Terrain::Canyon).then(|| canyon::Scene::new(gain, horizon, side, season.winter));
-  let mut fuji = (terrain == Terrain::Fuji).then(|| {
+    (render.painter == Painter::Mesas).then(|| canyon::Scene::new(gain, horizon, side, season.winter));
+  let mut fuji = (render.painter == Painter::Volcano).then(|| {
     fuji::Scene::new(
       width,
       rows,
@@ -1588,7 +1629,7 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
           let wave = waves((x + 1.) * frequency);
           ((center + (wave - 0.5) * amplitude + 0.5) as usize, wave)
         };
-        if surface_moon && terrain == Terrain::Alpine && !season.changes_water() {
+        if surface_moon && render.water == Water::Plain && !season.changes_water() {
           mirror_line(line, reflected, &columns, sample, |c, _, x, wave| {
             moon_glint(mix(c, tint, opacity), x, wave)
           });
@@ -1835,7 +1876,7 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
                 let color = landscape(col, k, surface);
                 terrain.mist(color, k, world_x, surface, gain, ambient.mist)
               };
-              if k > 0 || terrain != Terrain::Fuji {
+              if k > 0 || render.painter != Painter::Volcano {
                 if fields.is_none() && mesas.is_none() {
                   c = sunlight.light(c, col, k, depth, snow_light);
                 }
@@ -1898,12 +1939,7 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
               if !r.season_date.is_empty() && green > red && green > blue && red < 100 {
                 foreground = season.foliage(foreground, 0.66, green as f64 / 200., gain);
               }
-              let haze = if terrain == Terrain::Seychelles {
-                0.14
-              } else {
-                0.26
-              };
-              foreground = mix(foreground, horizon, haze * distance);
+              foreground = mix(foreground, horizon, render.haze * distance);
               if pool {
                 foreground = glint(
                   mix(foreground, top, 0.32),
@@ -2034,6 +2070,22 @@ fn grain(row: usize, col: usize, i: usize, random: bool) -> f64 {
 #[cfg(test)]
 mod tests {
   use super::*;
+  #[test]
+  fn scene_profiles_cover_crops_and_panorama_edges() {
+    for id in SCENES {
+      let terrain = Terrain::new(id);
+      let scene = terrain.landscape();
+      assert_eq!(scene.id, id);
+      assert!((0. ..=1.).contains(&scene.render.focus));
+      for x in [-0.4, 0., 0.5, 1., 1.4] {
+        assert!(terrain.ridges(x).into_iter().all(f64::is_finite), "{id} at {x}");
+      }
+      if scene.render.artwork != Artwork::Standard {
+        assert!(scene.artwork.is_some(), "{id}");
+      }
+    }
+  }
+
   #[test]
   fn reef_and_ice_samples_are_independent_of_scan_order() {
     let winter = season::Season::new(Terrain::Alpine, "2026-01-15").unwrap();

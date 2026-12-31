@@ -1,10 +1,6 @@
 //! Small scale cues around the waterline. Rasterize the occupied rectangle
 //! once, then sample it in both the scene and the rippled reflection.
-use super::{
-  mix, noise, Color,
-  Terrain::{self, *},
-  View,
-};
+use super::{mix, noise, Color, Terrain, View};
 
 const INK: u8 = 1;
 const SLATE: u8 = 2;
@@ -17,6 +13,7 @@ const STRAW: u8 = 8;
 const PINE: u8 = 9;
 
 pub(super) struct Shore {
+  gain: Color,
   pixels: Vec<u8>,
   palette: [Color; 10],
   scale: f64,
@@ -24,6 +21,8 @@ pub(super) struct Shore {
   left: isize,
   bottom: f64,
 }
+
+pub(super) type Landmark = ((f64, f64, f64, f64), fn(&mut Shore));
 
 impl Shore {
   pub(super) fn new(
@@ -36,22 +35,14 @@ impl Shore {
   ) -> Option<Self> {
     // Local coordinates in the original 1600×900 drawing; y rises from
     // the foot of the object. Keep the buffer independent of panorama width.
-    let (x, width, height, bottom) = match terrain {
-      Lofoten => (883., 654., 117., 621.),
-      Lagoon => (877., 610., 91., 549.),
-      Highlands => (350., 302., 125., 666.),
-      Dolomites => (186., 390., 158., 709.),
-      Algonquin => (67., 431., 229., 585.),
-      Alpine => (1090., 516., 198., 621.),
-      Milford => (796., 91., 67., 657.),
-      Fjord => (832., 96., 48., 648.),
-      _ => return None,
-    };
+    let (bounds, draw) = terrain.landscape().render.landmark?;
+    let (x, width, height, bottom) = bounds;
     let scale = w as f64 / (1600. * view.span);
     let left = ((x - 1600. * view.left) * scale).round() as isize;
     let width = (width * scale).ceil() as usize;
     let lit = |c: Color| std::array::from_fn(|i| c[i] * gain[i]);
     let mut s = Self {
+      gain,
       scale,
       width,
       left,
@@ -70,177 +61,185 @@ impl Shore {
         lit([20., 49., 49.]),
       ],
     };
-    match terrain {
-      Lofoten => {
-        s.poly(
-          &[
-            (0., 7.),
-            (52., 12.),
-            (108., 10.),
-            (142., 21.),
-            (570., 23.),
-            (654., 1.),
-            (21., 0.),
-          ],
-          INK,
-        );
-        for (x, y, size) in [
-          (129., 26., 0.63),
-          (218., 31., 0.84),
-          (412., 39., 0.68),
-          (551., 30., 0.81),
-          (32., 10., 0.75),
-          (158., 9., 1.03),
-          (256., 7., 1.24),
-          (382., 8., 1.15),
-          (529., 12., 0.86),
-        ] {
-          for i in 0..5 {
-            s.rect(x + 21. * size * i as f64, 0., 3. * size, y, INK);
-          }
-          s.cabin(x, y, size);
-        }
-      }
-      Lagoon => {
-        for (x, r) in [
-          (9., 0.39),
-          (61., 0.48),
-          (130., 0.57),
-          (222., 0.71),
-          (336., 0.85),
-          (467., 1.),
-        ] {
-          s.rect(x, 10. * r, 81., 2., WOOD);
-          for n in 0..5 {
-            s.rect(x + (10. + 22. * n as f64) * r, 0., 3. * r, 14. * r, INK);
-          }
-          s.rect(x, 12. * r, 116. * r, 4. * r, WOOD);
-          s.rect(x + 17. * r, 16. * r, 68. * r, 19. * r, STRAW);
-          s.rect(x + 26. * r, 16. * r, 31. * r, 20. * r, INK);
-          s.poly(
-            &[
-              (x, 31. * r),
-              (x + 31. * r, 67. * r),
-              (x + 67. * r, 67. * r),
-              (x + 104. * r, 31. * r),
-            ],
-            WOOD,
-          );
-          s.poly(
-            &[
-              (x, 31. * r),
-              (x + 31. * r, 67. * r),
-              (x + 67. * r, 67. * r),
-              (x + 42. * r, 33. * r),
-            ],
-            STRAW,
-          );
-        }
-      }
-      Highlands => {
-        // Kilchurn's roofless keep and broken curtain wall.
-        s.poly(
-          &[
-            (18., 24.),
-            (84., 36.),
-            (164., 27.),
-            (256., 23.),
-            (299., 4.),
-            (0., 0.),
-          ],
-          PINE,
-        );
-        s.poly(
-          &[
-            (61., 20.),
-            (61., 93.),
-            (66., 93.),
-            (68., 108.),
-            (76., 108.),
-            (77., 97.),
-            (109., 89.),
-            (113., 99.),
-            (122., 108.),
-            (131., 91.),
-            (132., 23.),
-          ],
-          SLATE,
-        );
-        s.poly(
-          &[(61., 25.), (61., 91.), (76., 96.), (91., 89.), (91., 19.)],
-          WOOD,
-        );
-        s.poly(
-          &[
-            (112., 21.),
-            (114., 62.),
-            (139., 55.),
-            (151., 65.),
-            (155., 54.),
-            (186., 52.),
-            (208., 81.),
-            (235., 59.),
-            (234., 20.),
-          ],
-          SLATE,
-        );
-        for x in [70., 85., 106., 119., 149., 182., 207., 222.] {
-          s.rect(x, 36., 4., 12., INK);
-          if x < 130. {
-            s.rect(x, 67., 4., 9., INK);
-          }
-        }
-      }
-      Dolomites => {
-        for x in [59., 84., 104., 291., 349., 361.] {
-          s.pine(x, 16., 58. + noise(x as u32) * 80.);
-        }
-        // The refuge sits on the meadow, unlike Reine's cabins on pilings.
-        s.palette[RED as usize] = lit([206., 179., 132.]);
-        s.palette[RUST as usize] = lit([121., 84., 63.]);
-        s.poly(
-          &[
-            (119., 5.),
-            (152., 21.),
-            (225., 20.),
-            (266., 12.),
-            (205., 6.),
-          ],
-          PINE,
-        );
-        s.cabin(146., 14., 0.94);
-        s.rect(146., 9., 83., 5., SLATE);
-      }
-      Algonquin | Alpine => {
-        let end = if terrain == Alpine { 516. } else { 431. };
-        for i in 0..81 {
-          let x = end * noise(211 + i);
-          let slope = if terrain == Alpine {
-            x / end
-          } else {
-            1. - x / end
-          };
-          s.pine(x, 0., (26. + 180. * slope) * (0.21 + 0.79 * noise(814 + i)));
-        }
-      }
-      Milford => {
-        s.poly(&[(5., 9.), (79., 9.), (64., 1.), (19., 1.)], INK);
-        s.rect(45., 9., 1.5, 56., INK);
-        s.poly(&[(14., 13.), (44., 59.), (44., 13.)], WHITE);
-        s.poly(&[(49., 13.), (49., 52.), (71., 13.)], WHITE);
-      }
-      Fjord => {
-        s.poly(&[(1., 9.), (91., 9.), (82., 1.), (16., 1.)], INK);
-        s.rect(12., 9., 67., 13., WHITE);
-        s.rect(28., 22., 42., 6., WHITE);
-        s.rect(40., 28., 9., 9., RED);
-        for i in 0..10 {
-          s.rect(16. + 6. * i as f64, 14., 4., 4., LIGHT);
-        }
-      }
-      _ => unreachable!(),
-    }
+    draw(&mut s);
     Some(s)
+  }
+
+  pub(super) fn cabins(s: &mut Self) {
+    s.poly(
+      &[
+        (0., 7.),
+        (52., 12.),
+        (108., 10.),
+        (142., 21.),
+        (570., 23.),
+        (654., 1.),
+        (21., 0.),
+      ],
+      INK,
+    );
+    for (x, y, size) in [
+      (129., 26., 0.63),
+      (218., 31., 0.84),
+      (412., 39., 0.68),
+      (551., 30., 0.81),
+      (32., 10., 0.75),
+      (158., 9., 1.03),
+      (256., 7., 1.24),
+      (382., 8., 1.15),
+      (529., 12., 0.86),
+    ] {
+      for i in 0..5 {
+        s.rect(x + 21. * size * i as f64, 0., 3. * size, y, INK);
+      }
+      s.cabin(x, y, size);
+    }
+  }
+
+  pub(super) fn bungalows(s: &mut Self) {
+    for (x, r) in [
+      (9., 0.39),
+      (61., 0.48),
+      (130., 0.57),
+      (222., 0.71),
+      (336., 0.85),
+      (467., 1.),
+    ] {
+      s.rect(x, 10. * r, 81., 2., WOOD);
+      for n in 0..5 {
+        s.rect(x + (10. + 22. * n as f64) * r, 0., 3. * r, 14. * r, INK);
+      }
+      s.rect(x, 12. * r, 116. * r, 4. * r, WOOD);
+      s.rect(x + 17. * r, 16. * r, 68. * r, 19. * r, STRAW);
+      s.rect(x + 26. * r, 16. * r, 31. * r, 20. * r, INK);
+      s.poly(
+        &[
+          (x, 31. * r),
+          (x + 31. * r, 67. * r),
+          (x + 67. * r, 67. * r),
+          (x + 104. * r, 31. * r),
+        ],
+        WOOD,
+      );
+      s.poly(
+        &[
+          (x, 31. * r),
+          (x + 31. * r, 67. * r),
+          (x + 67. * r, 67. * r),
+          (x + 42. * r, 33. * r),
+        ],
+        STRAW,
+      );
+    }
+  }
+
+  pub(super) fn castle(s: &mut Self) {
+    // Kilchurn's roofless keep and broken curtain wall.
+    s.poly(
+      &[
+        (18., 24.),
+        (84., 36.),
+        (164., 27.),
+        (256., 23.),
+        (299., 4.),
+        (0., 0.),
+      ],
+      PINE,
+    );
+    s.poly(
+      &[
+        (61., 20.),
+        (61., 93.),
+        (66., 93.),
+        (68., 108.),
+        (76., 108.),
+        (77., 97.),
+        (109., 89.),
+        (113., 99.),
+        (122., 108.),
+        (131., 91.),
+        (132., 23.),
+      ],
+      SLATE,
+    );
+    s.poly(
+      &[(61., 25.), (61., 91.), (76., 96.), (91., 89.), (91., 19.)],
+      WOOD,
+    );
+    s.poly(
+      &[
+        (112., 21.),
+        (114., 62.),
+        (139., 55.),
+        (151., 65.),
+        (155., 54.),
+        (186., 52.),
+        (208., 81.),
+        (235., 59.),
+        (234., 20.),
+      ],
+      SLATE,
+    );
+    for x in [70., 85., 106., 119., 149., 182., 207., 222.] {
+      s.rect(x, 36., 4., 12., INK);
+      if x < 130. {
+        s.rect(x, 67., 4., 9., INK);
+      }
+    }
+  }
+
+  pub(super) fn lodge(s: &mut Self) {
+    for x in [59., 84., 104., 291., 349., 361.] {
+      s.pine(x, 16., 58. + noise(x as u32) * 80.);
+    }
+    let lit = |c: Color| std::array::from_fn(|i| c[i] * s.gain[i]);
+    // The refuge sits on the meadow, unlike Reine's cabins on pilings.
+    s.palette[RED as usize] = lit([206., 179., 132.]);
+    s.palette[RUST as usize] = lit([121., 84., 63.]);
+    s.poly(
+      &[
+        (119., 5.),
+        (152., 21.),
+        (225., 20.),
+        (266., 12.),
+        (205., 6.),
+      ],
+      PINE,
+    );
+    s.cabin(146., 14., 0.94);
+    s.rect(146., 9., 83., 5., SLATE);
+  }
+
+  pub(super) fn pines_left(s: &mut Self) {
+    s.pines(false);
+  }
+  fn pines(&mut self, rising: bool) {
+    let end = if rising { 516. } else { 431. };
+    for i in 0..81 {
+      let x = end * noise(211 + i);
+      let slope = if rising { x / end } else { 1. - x / end };
+      self.pine(x, 0., (26. + 180. * slope) * (0.21 + 0.79 * noise(814 + i)));
+    }
+  }
+
+  pub(super) fn pines_right(s: &mut Self) {
+    s.pines(true);
+  }
+  pub(super) fn boat(s: &mut Self) {
+    s.poly(&[(5., 9.), (79., 9.), (64., 1.), (19., 1.)], INK);
+    s.rect(45., 9., 1.5, 56., INK);
+    s.poly(&[(14., 13.), (44., 59.), (44., 13.)], WHITE);
+    s.poly(&[(49., 13.), (49., 52.), (71., 13.)], WHITE);
+  }
+
+  pub(super) fn ship(s: &mut Self) {
+    s.poly(&[(1., 9.), (91., 9.), (82., 1.), (16., 1.)], INK);
+    s.rect(12., 9., 67., 13., WHITE);
+    s.rect(28., 22., 42., 6., WHITE);
+    s.rect(40., 28., 9., 9., RED);
+    for i in 0..10 {
+      s.rect(16. + 6. * i as f64, 14., 4., 4., LIGHT);
+    }
   }
 
   pub(super) fn sample(&self, col: usize, y: f64) -> Option<Color> {
@@ -344,6 +343,7 @@ impl Shore {
 
 #[cfg(test)]
 mod tests {
+  use super::Terrain::Lofoten;
   use super::*;
   #[test]
   fn landmark_stays_on_the_same_bank_when_the_camera_widens() {

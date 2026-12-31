@@ -9,11 +9,7 @@ pub(super) fn samples(
   h: i32,
   view: &View,
 ) -> impl FnMut(f64) -> usize + '_ {
-  let roughness = match terrain {
-    Terrain::Bamboo | Terrain::Dunes => 0.0014,
-    Terrain::Iguazu => 0.012,
-    _ => 0.004,
-  };
+  let roughness = terrain.landscape().render.roughness;
   let mut edge = texture_line(view.y(y) * 53.);
   let mut grain = texture_line(view.y(y) * 178.);
   move |x| {

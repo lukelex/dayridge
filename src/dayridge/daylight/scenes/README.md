@@ -1,11 +1,23 @@
 # Landscape gallery
 
-Each scene defines its source ID, terrain color, shoreline, snowline and
-optional [SVG layer](../../../../assets/svg/). The shared [renderer](../../daylight.rs)
-uses those inputs for both procedural and illustrated scenes. Start with
-procedural geometry for new scenes. Keep specialized drawing code beside
-the definition and register it at the end of `landscapes!` to preserve
-existing gallery slots. Alpine Lake keeps its empty protocol ID.
+Start with [Alpine Lake](alpine-lake/mod.rs) for a new procedural scene.
+Define `LANDSCAPE` in the scene module and append its entry to `landscapes!`
+in the [renderer](../../daylight.rs) to preserve existing gallery slots.
+Alpine Lake keeps its empty protocol ID.
+
+- `ridges(x)` returns five heights, far to near, measured down from the top.
+  Panoramas sample outside `0..=1`. Continue the profile or use `terrain::extend`.
+- Override the fields you need in `Render` and inherit `..super::Render::DEFAULT`.
+  Each `layers` entry gives the material, shadow color and sunlit color for
+  the corresponding ridge. `focus` sets the horizontal anchor for narrow crops.
+- `landmark` pairs bounds `(left, width, height, bottom)` in a 1600×900
+  drawing with a function that paints the shoreline mask once per frame.
+  `water`, `pigment` and `moon_trail` control surface detail, tint and
+  highlight strength (at the shore, then added toward the viewer).
+- Choose a `climate` and set `south` for southern seasons. `aurora` also
+  enables the corresponding ambient schedule. Check the daily frame budget.
+- For an optional [SVG layer](../../../../assets/svg/), see [Anse](anse/mod.rs).
+  `Render::artwork` selects how the renderer interprets its colors and alpha.
 
 Regenerate previews from the project root after intentional artwork changes:
 

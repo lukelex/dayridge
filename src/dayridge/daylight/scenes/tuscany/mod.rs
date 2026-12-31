@@ -5,6 +5,12 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   base: [138., 126., 54.],
   shore: 1.,
   snowline: 0.,
+  ridges,
+  render: super::Render {
+    climate: super::season::Climate::Cropland,
+    painter: super::Painter::Farmland,
+    ..super::Render::DEFAULT
+  },
   artwork: None,
 };
 

@@ -1,14 +1,9 @@
 //! Material and light on the five terrain profiles. A row samples either
 //! the landscape or its reflection; only the water displacement differs.
-use super::{
-  mix,
-  season::Season,
-  smooth, texture_line, Color,
-  Terrain::{self, *},
-};
+use super::{mix, season::Season, smooth, texture_line, Color, Terrain};
 
 #[derive(Clone, Copy, PartialEq)]
-enum Material {
+pub(super) enum Material {
   Crag,
   Forest,
   Grass,
@@ -17,6 +12,10 @@ enum Material {
   Scree,
 }
 use Material::*;
+
+pub(super) type Palette = (Material, Color, Color);
+pub(super) const ROCK: Palette = (Crag, [39., 54., 83.], [148., 156., 164.]);
+pub(super) const WOODS: Palette = (Forest, [12., 37., 49.], [71., 115., 86.]);
 
 struct Layer {
   kind: Material,
@@ -105,34 +104,9 @@ impl Relief {
     let lit = |c: Color| std::array::from_fn(|i| c[i] * gain[i]);
     // The near, shaded side of each ridge takes a little light from the sky.
     let layers = std::array::from_fn(|k| {
-      let (kind, shade, light) = match terrain {
-        Dolomites if k == 1 => (Crag, [72., 61., 80.], [236., 184., 138.]),
-        Dolomites if k == 2 => (Scree, [93., 90., 98.], [213., 188., 156.]),
-        Dolomites if k == 4 => (Grass, [63., 89., 47.], [201., 196., 101.]),
-        Patagonia if k == 1 => (Crag, [43., 48., 82.], [194., 161., 141.]),
-        Patagonia if k == 2 => (Scree, [64., 68., 91.], [179., 163., 151.]),
-        Patagonia if k >= 3 => (Grass, [37., 45., 64.], [156., 124., 76.]),
-        Glacier if k >= 3 => (Ice, [13., 90., 137.], [221., 253., 255.]),
-        Glacier if k == 2 => (Scree, [44., 67., 84.], [118., 141., 143.]),
-        Iceland if k >= 2 => (Basalt, [17., 22., 38.], [99., 103., 116.]),
-        Iceland => (Crag, [19., 29., 47.], [114., 112., 108.]),
-        Highlands if k >= 1 => (Grass, [47., 54., 57.], [176., 149., 78.]),
-        Algonquin => (Forest, [14., 41., 48.], [96., 129., 77.]),
-        Lagoon if k == 0 => (Crag, [25., 59., 74.], [135., 158., 95.]),
-        Lagoon | Iguazu | Seychelles => (Forest, [9., 64., 64.], [99., 158., 85.]),
-        Fjord | Milford if k < 4 => (Crag, [21., 45., 64.], [100., 134., 103.]),
-        Lofoten if k >= 3 => (Grass, [28., 46., 58.], [140., 132., 78.]),
-        Alpine | Dolomites | Milford | Fjord | Bamboo | Pillars if k >= 2 => {
-          (Forest, [12., 37., 49.], [71., 115., 86.])
-        }
-        Dunes => (Grass, [134., 54., 40.], [226., 134., 71.]),
-        _ => (Crag, [39., 54., 83.], [148., 156., 164.]),
-      };
-      let haze = match (terrain, k) {
-        (Iceland, 1) | (Lagoon, 0) => 0.13,
-        (Alpine, 0) => 0.2,
-        _ => [0.33, 0.14, 0.09, 0.04, 0.01][k],
-      };
+      let render = &terrain.landscape().render;
+      let (kind, shade, light) = render.layers[k];
+      let haze = render.haze_by_layer[k];
       let tint = |c, patch| {
         let c = lit(c);
         let c = if matches!(kind, Forest | Grass) {
@@ -154,14 +128,7 @@ impl Relief {
         mist: [0.39, 0.32, 0.23, 0.14, 0.035][k],
       }
     });
-    let (summit, spread) = match terrain {
-      Lofoten => (0.60, 1.42),
-      Patagonia | Dolomites => (0.5, 0.32),
-      Milford => (0.59, 0.84),
-      Lagoon => (0.42, 0.72),
-      Fjord => (0.4, -0.36),
-      _ => (0.5, 0.64),
-    };
+    let (summit, spread) = terrain.landscape().render.folds;
     Self {
       ice_sun: (0., 0.),
       layers,
@@ -267,6 +234,7 @@ impl Relief {
 
 #[cfg(test)]
 mod tests {
+  use super::Terrain::{Glacier, Lofoten};
   use super::*;
 
   #[test]

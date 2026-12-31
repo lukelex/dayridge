@@ -97,16 +97,13 @@ pub(super) fn remaining(r: &Request, dir: &Path) -> f64 {
 // Surface observations cannot measure a vertical temperature gradient.
 // Approximate a trapped cloud layer on cool, humid, mostly clear mornings.
 pub(super) fn inversion(r: &Request, terrain: Terrain, alt: f64, hour: f64, direct: f64) -> f64 {
-  use Terrain::*;
   let (Some((stamp, city)), Some(temp), Some(humidity)) =
     (&r.observation, r.temperature, r.humidity)
   else {
     return 0.;
   };
-  if !matches!(
-    terrain,
-    Alpine | Fuji | Milford | Highlands | Fjord | Dolomites | Patagonia
-  ) || !r.scheduled
+  if !terrain.landscape().render.inversion
+    || !r.scheduled
     || r.preview
     || city.is_empty()
     || *stamp <= 0

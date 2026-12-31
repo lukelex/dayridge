@@ -31,11 +31,11 @@ impl Storm {
       return None;
     }
     let seed = terrain as u32 * 16384;
-    let x = match terrain {
-      Terrain::Fuji => 0.78,
-      Terrain::Seychelles => 0.42,
-      _ => 0.32 + 0.36 * noise(seed + 8123),
-    };
+    let x = terrain
+      .landscape()
+      .render
+      .lightning_x
+      .unwrap_or_else(|| 0.32 + 0.36 * noise(seed + 8123));
     let scale = width as f64 / view.span;
     Some(Self {
       center: (x - view.left) * scale,
