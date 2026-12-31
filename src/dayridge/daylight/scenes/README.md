@@ -65,3 +65,4 @@ done
 | [ha-long-bay](ha-long-bay/mod.rs) | ![ha-long-bay](ha-long-bay/preview.png) |
 | [moraine-lake](moraine-lake/mod.rs) | ![moraine-lake](moraine-lake/preview.png) |
 | [meteora](meteora/mod.rs) | ![meteora](meteora/preview.png) |
+| [kyoto](kyoto/mod.rs) | ![kyoto](kyoto/preview.png) |

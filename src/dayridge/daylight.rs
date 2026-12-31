@@ -145,6 +145,7 @@ landscapes! {
   HaLongBay => ha_long_bay: "daylight/scenes/ha-long-bay/mod.rs",
   MoraineLake => moraine_lake: "daylight/scenes/moraine-lake/mod.rs",
   Meteora => meteora: "daylight/scenes/meteora/mod.rs",
+  Kyoto => kyoto: "daylight/scenes/kyoto/mod.rs",
 }
 
 pub(super) fn today() -> io::Result<String> {
