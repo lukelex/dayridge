@@ -1,4 +1,19 @@
 use super::relief::Material::*;
+use super::smooth;
+
+pub(super) fn moonbow(altitude: f64, moonlight: f64) -> f64 {
+  smooth((moonlight - 0.74) / 0.23)
+    * smooth((altitude - 24.) / 9.)
+    * smooth((48. - altitude) / 9.)
+}
+
+#[test]
+fn spray_needs_bright_oblique_moonlight() {
+  assert_eq!(moonbow(36., 1.), 1.);
+  assert_eq!(moonbow(36., 0.5), 0.);
+  assert_eq!(moonbow(70., 1.), 0.);
+  assert_eq!(moonbow(10., 1.), 0.);
+}
 
 pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   id: "scene:iguazu",

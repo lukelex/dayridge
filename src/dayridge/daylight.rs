@@ -1340,6 +1340,11 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
   let gain = mix(gain, [1.04, 0.81, 0.66], gold);
   let shore = terrain.shore();
   let moonlight = lunar * night;
+  let moonbow = if falls {
+    iguazu::moonbow(moon.altitude, moonlight)
+  } else {
+    0.
+  };
   let halo = moonlight::halo(cover);
   let earthshine = moonlight::earthshine(moon.fraction, night, direct);
   let surface_moon = alt <= 0. && moon_trail(terrain, 0.) > 0.;
@@ -1781,6 +1786,9 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
       };
       let mut samples = illustration::samples(terrain, y, h, &view);
       let mut mist_line = texture_line(scene_y * 34.);
+      // The arc is anchored to the spray in the landscape, opposite the moon.
+      let bow_height = 0.57 + moon.altitude * 0.011 - scene_y;
+      let spray = moonbow * smooth((scene_y - 0.43) * 8.) * smooth((0.85 - scene_y) * 9.);
       let branch = fuji.as_ref().map(|scene| scene.branch(row));
       let rays = exposed > 0. && y > sun_y + 0.043;
       let ray_rows = if rays {
@@ -2022,6 +2030,11 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
                 horizon,
                 mist * density * mist_line((u + ambient.mist) * 8.),
               );
+              if spray > 0. && blue > 80 && !pool {
+                let dx = (view.x(x) - 0.5 - 0.55 * (0.5 - moon.x)) * 1.78;
+                let droplets = smooth((blue as f64 - 80.) / 75.);
+                foreground = rainbow(foreground, dx, bow_height, 0.33 * spray * droplets);
+              }
             }
             let alpha = bytes[offset + 3];
             let mut coverage = alpha as f64 / 255.;
