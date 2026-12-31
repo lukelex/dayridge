@@ -9,7 +9,7 @@ Dayridge — landscape rendering and Linux wallpapers
   dayridge random [/absolute/folder]
   dayridge previous | restore | status
 
-Run dayridge scenes for scene IDs such as kirkjufell and monument-valley.
+Run dayridge scenes for scene IDs such as bagan, ha-long-bay and kyoto.
 Render writes a 1920x1080 PNG by default, replacing OUTPUT.png.
 It uses the current time and your time zone unless overridden.
 Place: top-left, top-right, bottom-left, bottom-right (flag default), or off.
