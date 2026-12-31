@@ -146,6 +146,7 @@ landscapes! {
   MoraineLake => moraine_lake: "daylight/scenes/moraine-lake/mod.rs",
   Meteora => meteora: "daylight/scenes/meteora/mod.rs",
   Kyoto => kyoto: "daylight/scenes/kyoto/mod.rs",
+  Neuschwanstein => neuschwanstein: "daylight/scenes/neuschwanstein/mod.rs",
 }
 
 pub(super) fn today() -> io::Result<String> {

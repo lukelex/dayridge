@@ -54,6 +54,7 @@ impl Terrain {
       Self::MoraineLake => label!("Moraine Lake, Canada"),
       Self::Meteora => label!("Meteora, Greece"),
       Self::Kyoto => label!("Higashiyama, Kyoto, Japan"),
+      Self::Neuschwanstein => label!("Neuschwanstein, Germany"),
     }
   }
 }

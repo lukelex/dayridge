@@ -66,3 +66,4 @@ done
 | [moraine-lake](moraine-lake/mod.rs) | ![moraine-lake](moraine-lake/preview.png) |
 | [meteora](meteora/mod.rs) | ![meteora](meteora/preview.png) |
 | [kyoto](kyoto/mod.rs) | ![kyoto](kyoto/preview.png) |
+| [neuschwanstein](neuschwanstein/mod.rs) | ![neuschwanstein](neuschwanstein/preview.png) |
