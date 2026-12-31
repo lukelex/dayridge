@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Dayridge — low sun over Mount Fuji</title>
+  <defs>
+    <clipPath id="disc">
+      <circle cx="128" cy="128" r="124"/>
+    </clipPath>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#368ccc"/>
+      <stop offset=".46" stop-color="#a6ccdf"/>
+      <stop offset=".66" stop-color="#ffdec7"/>
+    </linearGradient>
+    <linearGradient id="mountain" x2="0" y2="1">
+      <stop stop-color="#394e79"/>
+      <stop offset="1" stop-color="#9eafc8"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2="0" y2="1">
+      <stop stop-color="#397379"/>
+      <stop offset="1" stop-color="#79a1a1"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#disc)">
+    <path fill="url(#sky)" d="M0 0h256v256H0z"/>
+    <circle fill="#fff5ce" cx="183" cy="111" r="32"/>
+    <path fill="url(#mountain)" d="M0 163Q55 134 98 68l11 1 12-1Q171 130 256 161v56H0z"/>
+    <path fill="#c1c9d9" d="M114 74l7-6Q171 130 256 161l-39 14-62-49 8 17-38-42 5 19z"/>
+    <path fill="#dce8f4" d="M98 68l11 1 12-1 25 32-16-8 6 16-20-21-7 29-5-25-17 18 6-18-23 14z"/>
+    <path fill="#fff1df" d="M109 69l12-1 26 32-17-8 6 16-20-21-7 29 2-31z"/>
+    <path fill="url(#ridge)" d="M0 136c42 2 83 35 127 39 47 4 89-12 129-16v97H0z"/>
+    <path fill="#20595a" d="M256 128c-55 6-79 43-139 58-41 11-77 8-117 33v37h256z"/>
+    <path fill="#123e42" d="M0 168c54 3 86 39 155 39 38 0 68-10 101-26v75H0z"/>
+  </g>
+</svg>

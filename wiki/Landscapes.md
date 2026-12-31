@@ -1,0 +1,47 @@
+# 2. Follow the light
+
+Hold the location and season still. Change only the clock:
+
+```sh
+dayridge render lofoten dawn.png --at 2026-03-20T06:15:00Z --location 45,0
+dayridge render lofoten night.png --at 2026-03-20T00:00:00Z --location 45,0
+```
+
+Look at the horizon, the mountain faces and their reflections. The scene
+selects the geography. The coordinates select the light. You can watch a
+Norwegian village follow the daylight hours of your own city.
+
+## Choose a view
+
+Run `dayridge scenes` for the exact names. Here are all 19, grouped by subject:
+
+| Subject | Scene IDs |
+| --- | --- |
+| Peaks and valleys | `alpine-lake`, `fuji`, `dolomites`, `patagonia`, `highlands`, `zhangjiajie` |
+| Islands and coasts | `anse`, `bora-bora`, `lofoten`, `reynisfjara` |
+| Water and ice | `iguazu`, `geiranger`, `milford`, `jokulsarlon` |
+| Forests and fields | `algonquin`, `arashiyama`, `tuscany` |
+| Desert and canyon | `sossusvlei`, `grand-canyon` |
+
+## Control the render
+
+```sh
+dayridge render fuji winter.png --size 3840x2160 \
+  --at 2026-01-15T08:00:00+09:00 --location 35.4,138.7 \
+  --season 2026-01-15 --weather cloud-snow
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--size WIDTHxHEIGHT` | Defaults to 1920×1080. Each side must be 64–32768 pixels, with at most 36 million pixels total. Portrait and ultrawide work. |
+| `--at` | RFC 3339 timestamp with `Z` or a UTC offset. Defaults to now. |
+| `--location` | Decimal latitude,longitude. South and west are negative. By default Dayridge uses the system time zone's representative city, falling back to an equatorial location based on the UTC offset. |
+| `--season` | Optional date for seasonal artwork. Independent of the sun's date, so you can preview spring foliage in today's light. |
+| `--weather` | Choose `sun`, `moon`, `cloud`, `cloud-sun`, `cloud-moon`, `cloud-fog`, `cloud-rain`, `cloud-drizzle`, `cloud-snow` or `cloud-lightning`. |
+
+Weather is an input you supply. `moon` selects clear conditions; set the
+clock to nighttime to see moonlight. The renderer makes no forecast request.
+Effects vary by landscape. Output paths must end in `.png`; the parent
+directory must exist. A successful render replaces the file atomically.
+
+**Next:** [Set your desktop](Desktop.md) · [Wiki home](README.md)

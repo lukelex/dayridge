@@ -1,0 +1,60 @@
+<p align="center"><img src="assets/dayridge.png" width="96" alt=""></p>
+<h1 align="center">Dayridge</h1>
+<p align="center">Dynamic landscapes for your Linux desktop.</p>
+
+![Dawn over Sossusvlei, noon in Tuscany, evening on Mount Fuji and moonlight over Lofoten](assets/landscapes.jpg)
+
+Dayridge draws 19 landscapes using the position of the sun and moon.
+Pick a scene, set the weather and save a PNG at your screen's resolution.
+You can also set wallpapers from your own photos, shuffle a collection or
+give each monitor a different view.
+
+Each command runs once and exits. Rendering works offline without a display
+server. For a wallpaper that follows the day, a desktop shell or scheduler
+can [ask Dayridge when to draw the next frame](wiki/Automation.md).
+
+## Render your first landscape
+
+On **x86-64 Linux** with glibc 2.39+, GLib, GdkPixbuf and SVG support, use
+the [v0.1.0 release](https://github.com/lukelex/dayridge/releases/tag/v0.1.0).
+For [other systems or a source build](wiki/Installation.md), see the installation guide.
+These commands use the [GitHub CLI](https://cli.github.com/) from an account
+with repository access. Run them in an empty directory.
+
+```sh
+gh release download v0.1.0 -R lukelex/dayridge -p dayridge-linux-x86_64 -p SHA256SUMS
+sha256sum -c SHA256SUMS
+chmod +x dayridge-linux-x86_64
+./dayridge-linux-x86_64 render fuji fuji.png \
+  --at 2026-06-21T18:00:00Z --location 45,0 --season 2026-04-11 --weather sun
+```
+
+Open `fuji.png` in your image viewer. You should see the cherry blossoms
+and low sun below. The command replaces an existing `fuji.png` and leaves
+your desktop alone.
+
+![Cherry blossoms above a lake, with a low sun beside Mount Fuji](assets/fuji.jpg)
+
+To put the command on your path and try your local light:
+
+```sh
+install -Dm755 dayridge-linux-x86_64 "$HOME/.local/bin/dayridge"
+export PATH="$HOME/.local/bin:$PATH"
+dayridge scenes
+dayridge render lofoten islands.png --size 2560x1440
+```
+
+Prefer Cargo or need system packages? See [Installation](wiki/Installation.md).
+
+## Where to go next
+
+| I want to… | Read |
+| --- | --- |
+| Compare one scene at dawn and midnight | [Light, weather and seasons](wiki/Landscapes.md) |
+| Put the image on one screen or several | [Your desktop](wiki/Desktop.md) |
+| Shuffle my photos and remember favorites | [Collections](wiki/Collections.md) |
+| Schedule changes from my own shell | [Automation](wiki/Automation.md) |
+| Understand how a frame is drawn and tested | [Inside Dayridge](wiki/Internals.md) |
+
+[Wiki home](wiki/README.md) · [Troubleshooting](wiki/Troubleshooting.md) ·
+[Project history](HISTORY.md) · [Release notes](CHANGELOG.md)
