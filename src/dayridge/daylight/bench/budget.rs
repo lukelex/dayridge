@@ -459,6 +459,12 @@ fn daylight_budget() {
     for source in super::super::SCENES {
       for (w, h) in SIZES {
         let mut cases = weather_cases(source);
+        if source == "scene:fuji" {
+          cases.push(("place", json!({
+            "source":source, "time":1782043200000_i64, "latitude":0, "longitude":0,
+            "scheduled":true, "preview":false, "showPlace":"bottom-right"
+          }), ""));
+        }
         for (case, time) in [
           ("dawn", 1773986400000_i64),
           ("dusk", 1774029600000),

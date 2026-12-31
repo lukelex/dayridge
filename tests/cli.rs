@@ -50,6 +50,42 @@ fn render_every_scene_without_a_desktop() {
 }
 
 #[test]
+fn place_label_follows_corner_and_overrides_preferences() {
+  let temp = tempfile::tempdir().unwrap();
+  let dir = temp.path();
+  let render = |options: &[&str]| {
+    let output = cli(dir)
+      .args(["render", "fuji", "view.png", "--at", "2026-06-21T18:00:00Z"])
+      .args(options)
+      .args(["--size", "640x360"])
+      .output().unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let mut reader = png::Decoder::new(fs::File::open(dir.join("view.png")).unwrap())
+      .read_info().unwrap();
+    let mut data = vec![0; reader.output_buffer_size()];
+    reader.next_frame(&mut data).unwrap();
+    data
+  };
+  let plain = render(&[]);
+  for corner in ["top-left", "top-right", "bottom-left", "bottom-right"] {
+    let labeled = render(&["--show-place", corner]);
+    assert_ne!(plain, labeled);
+    for (i, (a, b)) in plain.iter().zip(&labeled).enumerate() {
+      if a != b {
+        assert_eq!(i / 3 % 640 < 320, corner.ends_with("left"));
+        assert_eq!(i / 3 / 640 < 180, corner.starts_with("top"));
+      }
+    }
+  }
+  assert_eq!(render(&["--show-place"]), render(&["--show-place", "bottom-right"]));
+  let config = dir.join(".config/dayridge");
+  fs::create_dir_all(&config).unwrap();
+  fs::write(config.join("config.json"), r#"{"wallpaper":{"showPlace":"top-left"}}"#).unwrap();
+  assert_eq!(render(&[]), render(&["--show-place", "top-left"]));
+  assert_eq!(render(&["--show-place", "off"]), plain);
+}
+
+#[test]
 fn invalid_render_preserves_destination() {
   let temp = tempfile::tempdir().unwrap();
   let dir = temp.path();
@@ -58,6 +94,7 @@ fn invalid_render_preserves_destination() {
     ["--size", "99999x1080"],
     ["--at", "yesterday"],
     ["--weather", "unknown"],
+    ["--show-place", "middle"],
     ["--location", "91,0"],
     ["--season", "2026-02-30"],
   ] {

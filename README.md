@@ -37,6 +37,10 @@ your desktop alone.
 
 ![Cherry blossoms above a lake, with a low sun beside Mount Fuji](assets/fuji.jpg)
 
+With a build from this checkout, add `--show-place` to label the bottom
+right corner with “Mount Fuji, Japan”, or use `--show-place top-left` to
+move it. See [Automation](wiki/Automation.md) to save a default corner.
+
 To put the command on your path and try your local light:
 
 ```sh

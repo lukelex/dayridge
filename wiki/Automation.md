@@ -50,4 +50,21 @@ object as compact JSON with `--native-frames` on the scheduled `choose`.
 Avoid overlapping requests: the frame slots under
 `$XDG_CACHE_HOME/qs-daylight` are shared with compatible Quickshell clients.
 
+## Place labels
+
+`dayridge render fuji fuji.png --show-place` draws “Mount Fuji, Japan”
+at the bottom right. Choose `top-left`, `top-right`, `bottom-left` or
+`bottom-right` after the flag to set the corner. The name comes from the
+scene; `--location` controls the light.
+
+Labels start hidden. To set a default for exports and scheduled landscapes,
+add `showPlace` to the `wallpaper` object in `~/.config/dayridge/config.json`:
+
+```json
+{"wallpaper":{"showPlace":"top-left"}}
+```
+
+Use `--show-place off` to hide the label for one export. A `daylight`
+JSON request can override the preference with its own `showPlace` string.
+
 **Next:** [Inside Dayridge](Internals.md) · [Wiki home](README.md)

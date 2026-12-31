@@ -9,6 +9,7 @@ mod fog;
 mod lightning;
 mod illustration;
 mod moonlight;
+mod place;
 mod relief;
 mod season;
 mod shore;
@@ -374,6 +375,8 @@ struct Request {
   season_date: String,
   #[serde(default)]
   ambient: bool,
+  #[serde(default, rename = "showPlace")]
+  show_place: Option<place::Position>,
   #[serde(default)]
   displays: Vec<Output>,
 }
@@ -420,6 +423,12 @@ pub(super) fn local_location(time: i64) -> (f64, f64) {
 
 fn request_at_location(input: &str) -> io::Result<Request> {
   let mut r: Request = serde_json::from_str(input)?;
+  if r.show_place.is_none() {
+    // A standalone export must also work without a desktop config.
+    if let Ok(config) = preferences() {
+      r.show_place = serde_json::from_value(config["wallpaper"]["showPlace"].clone())?;
+    }
+  }
   if r.latitude.is_nan() && r.longitude.is_nan() {
     (r.latitude, r.longitude) = local_location(r.time);
   } else if r.latitude.is_nan() || r.longitude.is_nan() {
@@ -895,8 +904,8 @@ pub(super) fn gallery(request: &str, inspect: bool) -> io::Result<()> {
     let key = format!(
       "{:x}",
       Sha256::digest(format!(
-        "{version:?}:{id}:{}:{}:{}:{}:{}:{}",
-        r.time, r.latitude, r.longitude, r.weather, r.season_date, r.ambient
+        "{version:?}:{id}:{}:{}:{}:{}:{}:{}:{:?}",
+        r.time, r.latitude, r.longitude, r.weather, r.season_date, r.ambient, r.show_place
       ))
     );
     if i >= SCENES.len()
@@ -1052,8 +1061,16 @@ pub fn export(args: &[String]) -> io::Result<()> {
     .as_millis() as i64;
   let mut input = json!({"time":now, "source":SCENES[source], "preview":false});
   let (mut width, mut height) = (1920u32, 1080u32);
-  let mut pairs = options.iter();
+  let mut pairs = options.iter().peekable();
   while let Some(flag) = pairs.next() {
+    if flag == "--show-place" {
+      let corner = pairs
+        .next_if(|arg| !arg.starts_with("--"))
+        .map(String::as_str)
+        .unwrap_or("bottom-right");
+      input["showPlace"] = json!(corner);
+      continue;
+    }
     let value = pairs
       .next()
       .ok_or_else(|| invalid("Missing render option value."))?;
@@ -2045,6 +2062,11 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
   drop(shore_art);
   drop(layer);
   drop(sky);
+  if let Some(position) = r.show_place {
+    if SCENES.contains(&r.source.as_str()) {
+      position.draw(terrain, &mut data, w, h)?;
+    }
+  }
   let tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
   let mut encoder = png::Encoder::new(tmp.as_file(), w as u32, h as u32);
   encoder.set_color(png::ColorType::Rgb);
@@ -2549,6 +2571,7 @@ mod tests {
       droplets: 0.,
       season_date: String::new(),
       ambient: false,
+      show_place: None,
       displays: vec![],
     };
     for (hour, minutes) in [(0, 15), (6, 1), (7, 3), (12, 10), (18, 1)] {
@@ -2592,6 +2615,7 @@ mod tests {
       droplets: 0.,
       season_date: String::new(),
       ambient: false,
+      show_place: None,
       displays: vec![],
     };
     assert!((solar(&r, r.time).unwrap().0 - 66.55).abs() < 1.);

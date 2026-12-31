@@ -4,12 +4,14 @@ Dayridge — landscape rendering and Linux wallpapers
   dayridge scenes
   dayridge render SCENE OUTPUT.png [--size WIDTHxHEIGHT] [--at RFC3339]
                   [--location LAT,LON] [--season YYYY-MM-DD] [--weather ICON]
+                  [--show-place [CORNER]]
   dayridge choose /absolute/image [--output NAME] [--position fill|fit|stretch|center]
   dayridge random [/absolute/folder]
   dayridge previous | restore | status
 
 Render writes a 1920x1080 PNG by default, replacing OUTPUT.png.
 It uses the current time and your time zone unless overridden.
+Place: top-left, top-right, bottom-left, bottom-right (flag default), or off.
 Weather: sun, moon, cloud, cloud-sun, cloud-moon, cloud-fog, cloud-rain,
          cloud-drizzle, cloud-snow, cloud-lightning.
 Desktop commands use ~/wallpaper.png. See wiki/ for setup and examples.";
