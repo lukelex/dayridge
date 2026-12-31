@@ -10,6 +10,40 @@ struct Face {
   glow: f64,
 }
 
+// Keep the ray direction independent of cloud cover. Track distance from
+// the last blocking peak so the edge spreads across a long valley.
+struct Horizon {
+  height: f64,
+  distance: f64,
+}
+
+impl Horizon {
+  fn new() -> Self {
+    Self { height: f64::INFINITY, distance: 0. }
+  }
+
+  fn sweep(&mut self, top: f64, step: f64, fall: f64) -> f64 {
+    let depth = top - self.height;
+    let shadow = if depth > 0. {
+      smooth(depth / (0.025 + (0.21 * self.distance).min(0.085)))
+    } else {
+      self.height = top;
+      self.distance = 0.;
+      0.
+    };
+    self.height += fall;
+    self.distance += step;
+    shadow
+  }
+}
+
+// Painted faces have their own relief. Give them the same grazing light
+// as the ridge sweep, fading through twilight before moonlight takes over.
+pub(super) fn lateral(side: f64, altitude: f64, strength: f64) -> f64 {
+  let height = altitude.max(0.).to_radians().sin();
+  side * strength * smooth(altitude / 9.) * (1. - 0.58 * height * height)
+}
+
 pub(super) struct Sunlight {
   faces: Vec<[Face; 6]>,
   crest: Vec<f64>,
@@ -30,7 +64,7 @@ impl Sunlight {
     let elevation = moon.altitude.to_radians().sin();
     // Project each blocker down the ridge towards the unlit side.
     // Near culmination, the nearly vertical ray clears adjacent peaks.
-    let fall = step * elevation / side.abs().max(0.001);
+    let fall = step * moon.altitude.clamp(0., 88.).to_radians().tan() / side.abs().max(0.001);
     let mut faces = vec![[Face::default(); 6]; width];
     let mut crest = vec![];
     if let Some(bytes) = art {
@@ -49,17 +83,16 @@ impl Sunlight {
     }
     for k in 0..if art.is_some() { 6 } else { 5 } {
       let top = |i: usize| if k == 5 { crest[i] } else { ridges[i][k] };
-      let mut horizon = f64::INFINITY;
+      let mut horizon = Horizon::new();
       for n in 0..width {
         let i = if side < 0. { n } else { width - 1 - n };
         let left = i.saturating_sub(radius);
         let right = (i + radius).min(width - 1);
         let slope = (top(right) - top(left)) / (2. * radius as f64 * step);
         let incidence = (elevation + side * slope) / (1. + slope * slope).sqrt();
-        let shadow = smooth((top(i) - horizon) / 0.065);
+        let shadow = horizon.sweep(top(i), step, fall);
         let contrast = 0.22 * incidence.clamp(-0.6, 1.) - 0.04;
         faces[i][k].contrast = strength * (contrast * (1. - shadow) - 0.23 * shadow);
-        horizon = horizon.min(top(i)) + fall;
       }
     }
     Self { faces, crest }
@@ -108,25 +141,24 @@ impl Sunlight {
     let step = view.span * (16. / 9.) / width as f64;
     let radius = (0.018 / step).round().max(1.) as usize;
     let fall = altitude.clamp(0., 88.).to_radians().tan() * step / side.abs();
-    let daylight = strength * smooth(altitude / 5.);
+    let daylight = lateral(side, altitude, direct).abs();
     let twilight = strength * smooth((altitude + 5.) / 4.) * smooth((10. - altitude) / 10.);
     // Sweep from the sun-facing edge. Carry the highest projected blocker
     // forward one column at a time instead of tracing rays per pixel.
     for k in 0..if art.is_some() { 6 } else { 5 } {
       let top = |i: usize| if k == 5 { crest[i] } else { ridges[i][k] };
-      let mut horizon = f64::INFINITY;
+      let mut horizon = Horizon::new();
       for n in 0..width {
         let i = if side < 0. { n } else { width - 1 - n };
         let left = i.saturating_sub(radius);
         let right = (i + radius).min(width - 1);
         let slope = (top(right) - top(left)) / (2. * radius as f64 * step);
         let facing = (slope * side.signum()).clamp(-1., 1.);
-        let shade = smooth((top(i) - horizon) / 0.065);
+        let shade = horizon.sweep(top(i), step, fall);
         faces[i][k] = Face {
-          contrast: daylight * (0.12 * facing * (1. - shade) - 0.18 * shade),
+          contrast: daylight * (0.15 * facing * (1. - shade) - 0.26 * shade),
           glow: twilight * (0.55 + 0.45 * facing) * (1. - 0.75 * shade),
         };
-        horizon = horizon.min(top(i)) + fall;
       }
     }
     Self { faces, crest }
@@ -150,8 +182,17 @@ impl Sunlight {
     let face = column[k];
     // A silhouette describes the slope close to the crest. Let the
     // painted ground take over below it, especially under trees.
-    let contrast = face.contrast * smooth(1. - depth / 0.18);
-    let c = c.map(|v| v * (1. + contrast));
+    // At twilight only exposed snow catches light. Skip the depth curve
+    // altogether on unlit faces, including the reflected samples.
+    let c = if face.contrast == 0. {
+      c
+    } else {
+      let t = 1. - depth.max(0.) * (1. / 0.18);
+      let contrast = face.contrast * (t * t * (3. - 2. * t));
+      // Blue skylight varies less than direct light across the ridge.
+      let scale = 1. + contrast;
+      [c[0] * scale, c[1] * scale, c[2] * (1. + 0.72 * contrast)]
+    };
     if snow == 0. || face.glow == 0. {
       return c;
     }
@@ -164,6 +205,27 @@ impl Sunlight {
 mod tests {
   use super::*;
   use crate::dayridge::daylight::Terrain;
+
+  #[test]
+  fn painted_faces_lose_contrast_under_high_or_diffuse_light() {
+    let low = lateral(0.8, 15., 1.);
+    assert!(low > lateral(0.8, 70., 1.));
+    assert_eq!(low, -lateral(-0.8, 15., 1.));
+    assert_eq!(lateral(0.8, 15., 0.5), low * 0.5);
+    assert_eq!(lateral(0.8, 15., 0.), 0.);
+    assert_eq!(lateral(0.8, -1., 1.), 0.);
+  }
+
+  #[test]
+  fn shadow_edges_soften_until_the_next_crest() {
+    let mut horizon = Horizon::new();
+    assert_eq!(horizon.sweep(0.2, 0.1, 0.), 0.);
+    let near = horizon.sweep(0.23, 0.1, 0.);
+    let far = horizon.sweep(0.23, 0.1, 0.);
+    assert!(near > far && far > 0.);
+    assert_eq!(horizon.sweep(0.2, 0.1, 0.), 0.);
+    assert_eq!(horizon.sweep(0.23, 0.1, 0.), near);
+  }
 
   #[test]
   fn silver_keeps_snow_in_shadow_blue() {

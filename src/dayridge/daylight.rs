@@ -1455,14 +1455,25 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   } else {
     vec![]
   };
-  let side = hour.sin() * daylight * direct + (moon.x - 0.5) * moonlight;
+  let side = if alt > 0. {
+    sunlight::lateral(hour.sin(), alt, direct)
+  } else {
+    sunlight::lateral((moon.x - 0.5) / 0.31, moon.altitude, 0.32 * moonlight * smooth(-alt / 8.))
+  };
   let shore_art = shore::Shore::new(terrain, &view, width, gain, daylight, side);
   let mut relief = relief::Relief::new(terrain, &season, gain, horizon, side, gold * direct);
   if terrain == Terrain::Glacier {
     relief.ice_sun = (view.x(sun_x), clearance * direct * smooth((65. - alt) / 26.));
   }
-  let tuscany =
-    (render.painter == Painter::Farmland).then(|| tuscany::Scene::new(&season, gain, horizon, side));
+  let tuscany = (render.painter == Painter::Farmland).then(|| {
+    let shadow = if alt > 0. {
+      tuscany::Shadow::new(hour.sin(), alt, direct)
+    } else {
+      let strength = 0.32 * moonlight * smooth(-alt / 8.);
+      tuscany::Shadow::new((moon.x - 0.5) / 0.31, moon.altitude, strength)
+    };
+    tuscany::Scene::new(&season, gain, horizon, side, shadow)
+  });
   let canyon =
     (render.painter == Painter::Mesas).then(|| canyon::Scene::new(gain, horizon, side, season.winter));
   let mut fuji = (render.painter == Painter::Volcano).then(|| {

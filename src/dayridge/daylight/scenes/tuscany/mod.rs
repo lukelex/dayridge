@@ -130,7 +130,30 @@ fn road(y: f64) -> (f64, f64) {
 
 type Paint = [Color; 2];
 
+#[derive(Clone, Copy)]
+pub(super) struct Shadow {
+  dx: f64,
+  dy: f64,
+  strength: f64,
+}
+
+impl Shadow {
+  pub(super) fn new(side: f64, altitude: f64, direct: f64) -> Self {
+    // Ground recedes vertically in the painting. Compress that axis and
+    // cap grazing rays so the shadow stays on the cypresses' hillside.
+    let reach = 1. / (0.64 + altitude.clamp(0., 89.).to_radians().tan());
+    let strength = direct * smooth(altitude / 6.);
+    let cast = reach * smooth(strength / 0.08);
+    Self {
+      dx: -side * cast,
+      dy: 0.035 + 0.19 * cast,
+      strength,
+    }
+  }
+}
+
 pub(super) struct Scene {
+  shadow: Shadow,
   side: f64,
   horizon: Color,
   mountains: [Color; 2],
@@ -145,7 +168,7 @@ pub(super) struct Scene {
 }
 
 impl Scene {
-  pub(super) fn new(season: &Season, gain: Color, horizon: Color, side: f64) -> Self {
+  pub(super) fn new(season: &Season, gain: Color, horizon: Color, side: f64, shadow: Shadow) -> Self {
     let lit = |c: Color| std::array::from_fn(|i| c[i] * gain[i]);
     let crop = |shade, sun, amount| {
       [
@@ -160,6 +183,7 @@ impl Scene {
       tree[(cx - r) as usize..(cx + r) as usize].fill(i as u8 + 1);
     }
     Self {
+      shadow,
       side,
       horizon,
       mountains: [
@@ -288,15 +312,19 @@ impl Scene {
   pub(super) fn row(&self, y: f64) -> impl FnMut(f64, usize, f64) -> Color + '_ {
     let y = y * 900.;
     let (lane, radius) = road(y);
-    let mut shadows = [(0., 0.); CYPRESSES.len()];
+    let mut shadows = [(0., 0., 0.); CYPRESSES.len()];
+    let (mut left, mut right) = (f64::INFINITY, f64::NEG_INFINITY);
     let mut count = 0;
     for &(cx, foot, h, r) in CYPRESSES {
-      let t = (y - foot + 1.) / (h * (0.046 + self.side.abs() * 0.18));
+      let t = (y - foot + 1.) / (h * self.shadow.dy);
       if (0. ..1.).contains(&t) {
-        shadows[count] = (
-          cx - t * h * self.side,
-          r * (1. - t * t) * (0.45 + 3. * t).min(1.),
-        );
+        let center = cx + (y - foot).max(0.) * self.shadow.dx / self.shadow.dy;
+        let width = r * (1. - t * t) * (0.65 + 2. * t).min(1.);
+        let contact = 0.22 * smooth(1. - (y - foot).abs() / (0.035 * h));
+        let opacity = contact + self.shadow.strength * (0.54 - 0.24 * t);
+        shadows[count] = (center, width, opacity);
+        left = left.min(center - width);
+        right = right.max(center + width);
         count += 1;
       }
     }
@@ -451,13 +479,25 @@ impl Scene {
         let chalk = mix(self.gravel[0], self.gravel[1], 0.41 + 0.42 * light + track);
         c = mix(chalk, c, smooth((edge - 0.88) * 6.));
       } else if let Some(bush) = hedge(x, bank, [0., 0., 0.45, 0.78, 1.27][k], light) {
+        if k == 3 {
+          return bush;
+        }
         c = bush;
       }
       if k == 2 {
         c = mix(c, self.mountains[1], 0.25);
         c = mix(c, self.horizon, 0.21 + 0.12 * smooth(d / 142.));
-      } else if k == 3 && shadows[..count].iter().any(|&(cx, r)| (x - cx).abs() < r) {
-        c = mix(c, self.cypress[0], 0.43 + self.side.abs() * 0.21);
+      } else if k == 3 && x > left && x < right {
+        let mut shade = 0_f64;
+        for &(cx, r, opacity) in &shadows[..count] {
+          let edge = r - (x - cx).abs();
+          if edge > 0. {
+            shade = shade.max(opacity * smooth(edge / (0.5 * r + 0.5)));
+          }
+        }
+        if shade > 0. {
+          c = [c[0] * (1. - shade), c[1] * (1. - 0.86 * shade), c[2] * (1. - 0.57 * shade)];
+        }
       }
       c
     }
@@ -470,7 +510,34 @@ mod tests {
 
   fn scene(date: &str, side: f64) -> Scene {
     let season = Season::new(super::super::Terrain::Tuscany, date).unwrap();
-    Scene::new(&season, [1.; 3], [220.; 3], side)
+    Scene::new(&season, [1.; 3], [220.; 3], side, Shadow::new(side, 30., 1.))
+  }
+
+  #[test]
+  fn cast_shadows_follow_light_and_keep_contact_in_cloud() {
+    let morning = Shadow::new(-0.8, 15., 1.);
+    let evening = Shadow::new(0.8, 15., 1.);
+    let high = Shadow::new(-0.8, 70., 1.);
+    let hazy = Shadow::new(-0.8, 15., 0.3);
+    assert!(morning.dx > high.dx && morning.dy > high.dy);
+    assert_eq!(morning.dx, -evening.dx);
+    assert_eq!(morning.dx, hazy.dx);
+    assert!(hazy.strength < morning.strength);
+
+    let mut fields = scene("", 0.);
+    let (cx, foot, h, _) = CYPRESSES[16];
+    let mut sample = |shadow, x: f64, y: f64| {
+      fields.shadow = shadow;
+      let x = x / 1600.;
+      let y = y / 900.;
+      fields.row(y)(x, 3, y - ridges(x)[3])[0]
+    };
+    let cloud = Shadow::new(-0.8, 15., 0.);
+    let x = cx + 0.5 * h * morning.dx;
+    let y = foot + 0.5 * h * morning.dy;
+    assert!(sample(morning, x, y) < sample(cloud, x, y));
+    assert_eq!(sample(evening, x, y), sample(cloud, x, y));
+    assert!(sample(cloud, cx, foot) < sample(cloud, cx, foot + 4.));
   }
 
   #[test]
