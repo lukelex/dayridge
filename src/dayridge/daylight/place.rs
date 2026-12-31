@@ -48,6 +48,7 @@ impl Terrain {
       Self::Cappadocia => label!("Göreme, Turkey"),
       Self::SalarDeUyuni => label!("Salar de Uyuni, Bolivia"),
       Self::MontSaintMichel => label!("Mont-Saint-Michel, France"),
+      Self::Bagan => label!("Bagan, Myanmar"),
     }
   }
 }
