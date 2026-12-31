@@ -141,6 +141,7 @@ landscapes! {
   SalarDeUyuni => salar_de_uyuni: "daylight/scenes/salar-de-uyuni/mod.rs",
   MontSaintMichel => mont_saint_michel: "daylight/scenes/mont-saint-michel/mod.rs",
   Bagan => bagan: "daylight/scenes/bagan/mod.rs",
+  Santorini => santorini: "daylight/scenes/santorini/mod.rs",
 }
 
 pub(super) fn today() -> io::Result<String> {

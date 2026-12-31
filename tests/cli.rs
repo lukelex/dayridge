@@ -17,7 +17,7 @@ fn render_every_scene_without_a_desktop() {
   let dir = temp.path();
   let list = cli(dir).arg("scenes").output().unwrap();
   let scenes = String::from_utf8(list.stdout).unwrap();
-  assert_eq!(scenes.lines().count(), 31);
+  assert_eq!(scenes.lines().count(), 32);
   for scene in scenes.lines() {
     let output = cli(dir)
       // Built-in artwork must work without external SVG helpers or loaders.

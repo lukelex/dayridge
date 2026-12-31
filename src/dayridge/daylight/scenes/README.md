@@ -61,3 +61,4 @@ done
 | [salar-de-uyuni](salar-de-uyuni/mod.rs) | ![salar-de-uyuni](salar-de-uyuni/preview.png) |
 | [mont-saint-michel](mont-saint-michel/mod.rs) | ![mont-saint-michel](mont-saint-michel/preview.png) |
 | [bagan](bagan/mod.rs) | ![bagan](bagan/preview.png) |
+| [santorini](santorini/mod.rs) | ![santorini](santorini/preview.png) |

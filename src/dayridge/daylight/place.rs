@@ -49,6 +49,7 @@ impl Terrain {
       Self::SalarDeUyuni => label!("Salar de Uyuni, Bolivia"),
       Self::MontSaintMichel => label!("Mont-Saint-Michel, France"),
       Self::Bagan => label!("Bagan, Myanmar"),
+      Self::Santorini => label!("Oia, Santorini, Greece"),
     }
   }
 }
