@@ -1552,7 +1552,9 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
   // Retain full resolution around the disc, stars and foreground artwork.
   let moon_sky = moonlight > 0. && alt <= -5. && weather.fog == 0.
     && weather.rain == 0. && !weather.snow && aurora.is_empty();
-  let sky_top: Vec<_> = if (CLEARING || moon_sky) && rgba.is_none() && pixels.is_none() {
+  let dry_sky = cover == 0. && weather.fog == 0. && weather.rain == 0.
+    && !weather.snow && aurora.is_empty() && pillar == 0. && bow == 0. && storm.is_none();
+  let sky_top: Vec<_> = if ((CLEARING || moon_sky) && rgba.is_none() || dry_sky) && pixels.is_none() {
     ridges
       .iter()
       .map(|r| r.iter().copied().fold(1., f64::min))
@@ -1814,7 +1816,7 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
         let mut color = if let Some(ink) = branch.as_ref().and_then(|sample| sample(col)) {
           ground = true;
           ink
-        } else if sky_span
+        } else if rgba.is_none() && sky_span
           && scene_y < sky_top[col]
           && (!sun_row || ((x - sun_x) * aspect).abs() > 0.045)
           && (!moon_row || ((x - moon.x) * aspect).abs() > 0.055)
@@ -1852,7 +1854,14 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
           ground = !water && ridge.is_some();
           let mut c = background;
           if !opaque {
-            if ridge.is_none() {
+            // Illustrated cliffs still need the alpha and mist passes below.
+            if ridge.is_none() && sky_span && dry_sky
+              && (!sun_row || ((x - sun_x) * aspect).abs() > 0.045)
+              && (!moon_row || ((x - moon.x) * aspect).abs() > 0.055)
+              && (night == 0. || noise(column.star + star_row) <= 0.9988)
+            {
+              c = fast_sky(col);
+            } else if ridge.is_none() {
               let cloud_x = x * view.span + ambient.clouds;
               if blush > 0. {
                 c = mix(
@@ -2124,6 +2133,9 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
   drop(shore_art);
   drop(layer);
   drop(sky);
+  drop(sunlight);
+  drop(columns);
+  drop(ridges);
   if let Some(position) = r.show_place {
     if SCENES.contains(&r.source.as_str()) {
       position.draw(terrain, &mut data, w, h)?;
