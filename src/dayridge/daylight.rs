@@ -1375,6 +1375,9 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
   let side = hour.sin() * daylight * direct + (moon.x - 0.5) * moonlight;
   let shore_art = shore::Shore::new(terrain, &view, width, gain, daylight, side);
   let mut relief = relief::Relief::new(terrain, &season, gain, horizon, side, gold * direct);
+  if terrain == Terrain::Glacier {
+    relief.ice_sun = (view.x(sun_x), clearance * direct * smooth((65. - alt) / 26.));
+  }
   let tuscany =
     (terrain == Terrain::Tuscany).then(|| tuscany::Scene::new(&season, gain, horizon, side));
   let canyon =

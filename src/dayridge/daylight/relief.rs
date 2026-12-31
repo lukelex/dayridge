@@ -26,6 +26,7 @@ struct Layer {
 }
 
 pub(super) struct Relief {
+  pub(super) ice_sun: (f64, f64),
   layers: [Layer; 5],
   sky: Color,
   snow: [Color; 2],
@@ -162,6 +163,7 @@ impl Relief {
       _ => (0.5, 0.64),
     };
     Self {
+      ice_sun: (0., 0.),
       layers,
       sky,
       side,
@@ -221,10 +223,13 @@ impl Relief {
           let face = smooth((plane + tilt * self.side * 0.45 - 0.36) * 4.);
           let lip = smooth(1. - depth * (11. + 23. * plane) + seam * 0.3);
           let crack = smooth((0.28 - seam) * 6.);
-          (0.29 + 0.31 * face + 0.12 * seam + 0.36 * lip + 0.06 * chip
+          let light = (0.29 + 0.31 * face + 0.12 * seam + 0.36 * lip + 0.06 * chip
             - 0.19 * crack
             - 0.17 * smooth((v - 0.57) * 17.))
-          .min(1.)
+          .min(1.);
+          let color = mix(layer.shade, layer.light, light);
+          let color = super::jokulsarlon::transmit(color, self.ice_sun, x, depth, lip, seam);
+          return mix(color, self.sky, layer.mist * smooth(depth * 4.7));
         }
         Crag | Scree => {
           // Splay erosion channels down the flanks. Narrow fractures interrupt

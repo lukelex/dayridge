@@ -25,6 +25,39 @@ performance requirements for changes.
 Proposals describe possible work. They do not imply that a setting exists
 or that every idea will ship.
 
+## Visual ideas for consideration
+
+These are candidates for scheduled stills. Check visibility, terrain
+occlusion and rendering cost before adopting an effect. Start with
+Jökulsárlón and compare the ice and its reflection under direct and blocked light.
+
+| Landscape | Effect to explore |
+| --- | --- |
+| Jökulsárlón | Translucent blue ice beneath backlit iceberg crests |
+| Mount Fuji | Diamond Fuji when the solar disc touches the summit |
+| Bora Bora | Bioluminescent shores at night and underwater caustics by day |
+| Zhangjiajie | Mist spilling between pillars |
+| Iguazú Falls | Moonbows in spray under a bright full moon |
+| Lofoten | Folded aurora curtains reflected in the fjord |
+| Sossusvlei | Windblown sand lifting from sunlit dune crests |
+| Grand Canyon | Layers of glowing sunset haze |
+| Arashiyama | Dappled bamboo light and suspended pollen |
+| Scottish Highlands | Breaks in storm clouds lighting isolated slopes |
+| Patagonia | Wind-torn summit clouds and stronger alpenglow |
+| Reynisfjara | White sea spray against dark basalt |
+
+Across landscapes, explore deeper shafts of sunlight through clouds,
+terrain and foliage; lenticular clouds; bioluminescent water; secondary
+rainbows with reversed colors; solar and lunar halos; long mountain shadows
+in haze; a dense sea of clouds beneath summits; and sparkling diamond dust.
+
+For the night sky, consider a Milky Way positioned by date and location,
+meteor shower trails, lunar eclipses, partial and total solar eclipses
+with a corona at totality, planetary conjunctions near the moon, zodiacal
+light, noctilucent summer clouds and green flashes at clear ocean sunsets.
+The first shortlist was the Milky Way, light shafts, bioluminescence,
+noctilucent clouds and backlit ice.
+
 ## Implemented features
 
 ### Light, landscape and water
