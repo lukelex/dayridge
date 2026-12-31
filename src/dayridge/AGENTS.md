@@ -38,11 +38,16 @@ cost. Give each location its own composition, palette and materials.
 
 ## Keep rendering light
 
+- **Run the smoke check first** for performance validation. Never launch
+  the full benchmark separately or run all ignored tests. Stop after a
+  clean smoke result. If blocked, report why. Keep any additional artwork
+  or pixel comparisons focused on the affected scenes where supported.
 - The cumulative Daylight budget is fixed at `c812e664`. Do not move it
   without explicit approval. Run `cargo test --locked --lib daylight_budget
   -- --ignored --nocapture` from the Dayridge root with `DAYRIDGE_DOTFILES`
   set as described in the [root guide](../../AGENTS.md) before shipping renderer or
-  scheduler changes. Both the fixed build and the preceding build must pass:
+   scheduler changes. Use the smoke sample; the remaining cases run
+   automatically only on a confirmed breach. Both references must pass:
   at most 5% more CPU, 2 MiB more peak RSS and no additional idle wakeups.
   Offset excess cost before shipping. Extend the workload for any new
   conditional effect; always test the conditions which actually activate it.

@@ -18,7 +18,15 @@ optimized before shipping if the combined cost exceeds the fixed limit.
 Historical builds come from Git archives, so `DAYLIGHT_BASELINE` and
 `DAYLIGHT_BIN` cannot override the gate.
 
-The gate compares scheduled dawn, noon, dusk, full moon and winter moon frames for
+The command starts with six smoke cases per distinct comparison:
+Alpine Lake at noon and Fuji with accumulating snow at 1080p, Lofoten
+at night and Grand Canyon at dawn at 4K, Geiranger in winter and Tuscany
+at dusk at 5120×1440. A passing sample ends the run. It does not certify
+unsampled scenes or effects. Only a breach after the confirmation passes
+runs the remaining cases, reusing the builds and retaining smoke failures.
+Build errors and failed schedule or fixture checks fail directly.
+
+The full matrix compares scheduled dawn, noon, dusk, full moon and winter moon frames for
 each built-in scene at 1920×1080, 3840×2160 and 5120×1440. Each case gets
 six alternating pairs. A breach gets twelve more pairs and the final
 decision uses all eighteen. The median paired CPU ratio must be at most

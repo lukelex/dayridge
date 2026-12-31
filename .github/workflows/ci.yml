@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       benchmark:
-        description: Run the full Daylight performance budget
+        description: Run Daylight smoke benchmarks and expand on regression
         type: boolean
         default: false
 

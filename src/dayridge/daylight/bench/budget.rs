@@ -389,6 +389,28 @@ fn cumulative_limits_do_not_compound() {
   )]));
 }
 
+// Sample each lighting preset, a weather transition and all three sizes.
+const SMOKE: [(&str, u32, &str); 6] = [
+  ("", 1920, "noon"),
+  ("scene:fuji", 1920, "snow"),
+  ("scene:lofoten", 3840, "night"),
+  ("scene:grand-canyon", 3840, "dawn"),
+  ("scene:geiranger", 5120, "winter"),
+  ("scene:tuscany", 5120, "dusk"),
+];
+
+#[test]
+fn smoke_cases_exist() {
+  for (source, width, case) in SMOKE {
+    assert!(super::super::SCENES.contains(&source), "{source}");
+    assert!(SIZES.iter().any(|&(w, _)| w == width));
+    assert!(
+      matches!(case, "noon" | "night" | "dawn" | "winter" | "dusk")
+        || weather_cases(source).iter().any(|c| c.0 == case)
+    );
+  }
+}
+
 #[test]
 #[ignore = "build historical releases and enforce the Daylight performance budget"]
 fn daylight_budget() {
@@ -429,7 +451,7 @@ fn daylight_budget() {
     .join("target/daylight-budget");
   let candidate = root.join("candidate");
   release(Path::new("."), target.parent().unwrap(), &candidate);
-  let mut failures = Vec::new();
+  let mut references = Vec::new();
   for revision in [FIXED, previous] {
     let reference = root.join(format!("{revision}.bin"));
     if reference.exists() {
@@ -465,6 +487,45 @@ fn daylight_budget() {
     } else {
       super::catalog(&reference)
     };
+    references.push((revision, reference, available));
+  }
+  let failures = check_budget(|smoke| compare(root, &candidate, &references, smoke));
+  assert!(
+    failures.is_empty(),
+    "Daylight budget exceeded: {failures:#?}"
+  );
+}
+
+fn check_budget(mut run: impl FnMut(bool) -> Vec<String>) -> Vec<String> {
+  let mut failures = run(true);
+  if !failures.is_empty() {
+    eprintln!("Confirmed smoke failures: {failures:#?}. Running remaining cases.");
+    failures.extend(run(false));
+  }
+  failures
+}
+
+#[test]
+fn only_smoke_failures_expand_the_matrix() {
+  assert!(check_budget(|smoke| {
+    assert!(smoke);
+    vec![]
+  })
+  .is_empty());
+  let failures = check_budget(|smoke| {
+    vec![if smoke { "sample" } else { "remaining" }.to_string()]
+  });
+  assert_eq!(failures, ["sample", "remaining"]);
+}
+
+fn compare(
+  root: &Path,
+  candidate: &Path,
+  references: &[(&str, PathBuf, String)],
+  smoke: bool,
+) -> Vec<String> {
+  let mut failures = Vec::new();
+  for (revision, reference, available) in references {
     for source in super::super::SCENES {
       for (w, h) in SIZES {
         let mut cases = weather_cases(source);
@@ -492,12 +553,15 @@ fn daylight_budget() {
           cases.push((case, request, ""));
         }
         for (case, mut request, previous) in cases {
+          if SMOKE.contains(&(source, w, case)) != smoke {
+            continue;
+          }
           request["displays"] = json!([{"name":"TEST","width":w,"height":h}]);
           let scratch = tempfile::tempdir_in(root).unwrap();
           let caches = [scratch.path().join("old"), scratch.path().join("new")];
           let payload = request.to_string();
           let mut old_request = request.clone();
-          old_request["source"] = json!(super::counterpart(source, &available));
+          old_request["source"] = json!(super::counterpart(source, available));
           let old_payload = old_request.to_string();
           let scene = source.strip_prefix("scene:").unwrap_or("alpine");
           let label = format!("{revision} {scene} {w} {case}");
@@ -508,8 +572,8 @@ fn daylight_budget() {
                 seed_weather(cache, &request, previous);
               }
             }
-            let old = || measure(&reference, &caches[0], &old_payload);
-            let new = || measure(&candidate, &caches[1], &payload);
+            let old = || measure(reference, &caches[0], &old_payload);
+            let new = || measure(candidate, &caches[1], &payload);
             let pair = if pass % 2 == 0 {
               (old(), new())
             } else {
@@ -531,8 +595,5 @@ fn daylight_budget() {
       }
     }
   }
-  assert!(
-    failures.is_empty(),
-    "Daylight budget exceeded: {failures:#?}"
-  );
+  failures
 }

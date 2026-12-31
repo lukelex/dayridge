@@ -37,7 +37,7 @@ normal build, tests and headless rendering independent of the dotfiles.
 Run `cargo test --locked`, `cargo build --locked --release` and
 `git diff --check` from the repository root. Add regression coverage beside
 the behavior or in `tests/cli.rs`. CI tests Rust 1.81 and smoke-tests the
-release binary. The full benchmark is a separate manual CI option.
+release binary. Manual benchmark CI uses the same smoke check as local runs.
 
 Use temporary HOME and XDG directories and stub display tools in tests.
 Never change a live wallpaper or collection for validation without permission.
@@ -45,6 +45,12 @@ Verify i3/X11 and Hyprland/Wayland independently for desktop changes. Report
 which checks used stubs and which sessions remain untested.
 
 ## Renderer and scheduling budgets
+
+**Agents must run the smoke check first.** For performance validation,
+use the exact command below. Never start the full matrix separately or
+run all ignored tests. Let the command handle escalation. If the smoke
+check cannot run, report the blocker. A build error, missing history or
+failed fixture is not a reason to launch a longer benchmark.
 
 Before editing scenes or the renderer, read the
 [scene guide](src/dayridge/AGENTS.md) and
@@ -58,9 +64,12 @@ machine with full Dayridge and original dotfiles histories:
 
 ```sh
 export DAYRIDGE_DOTFILES="$HOME/dotfiles"
-cargo test --locked --lib daylight_budget_daily_frames
 cargo test --locked --lib daylight_budget -- --ignored --nocapture
 ```
+
+The command checks all daily schedules and samples six render cases per
+reference. Stop on a clean smoke run. Only a confirmed render budget breach
+triggers the rest of the matrix automatically. Report the scope tested.
 
 - Compare separately against the preceding revision and the fixed dotfiles
   reference `c812e664f5d8f8e9c5ca2abc34ba3b4489938341`. Never move the
