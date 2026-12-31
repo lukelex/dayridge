@@ -143,6 +143,7 @@ landscapes! {
   Bagan => bagan: "daylight/scenes/bagan/mod.rs",
   Santorini => santorini: "daylight/scenes/santorini/mod.rs",
   HaLongBay => ha_long_bay: "daylight/scenes/ha-long-bay/mod.rs",
+  MoraineLake => moraine_lake: "daylight/scenes/moraine-lake/mod.rs",
 }
 
 pub(super) fn today() -> io::Result<String> {

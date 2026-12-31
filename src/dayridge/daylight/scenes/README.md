@@ -63,3 +63,4 @@ done
 | [bagan](bagan/mod.rs) | ![bagan](bagan/preview.png) |
 | [santorini](santorini/mod.rs) | ![santorini](santorini/preview.png) |
 | [ha-long-bay](ha-long-bay/mod.rs) | ![ha-long-bay](ha-long-bay/preview.png) |
+| [moraine-lake](moraine-lake/mod.rs) | ![moraine-lake](moraine-lake/preview.png) |
