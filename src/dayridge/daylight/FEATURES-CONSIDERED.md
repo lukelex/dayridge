@@ -65,12 +65,15 @@ frame deadlines, palettes, ridge profiles and scanlines.
 
 | Idea | First experiment |
 | --- | --- |
-| Cloud shadows | Project coarse patches of existing cloud noise over Tuscany and the Highlands. Check clear and overcast limits. |
 | Water shadowing | Suppress direct glints beneath cliffs in Geiranger while retaining reflected terrain. |
 | Shadows between ridges | Give a prominent peak an explicit receiving slope across a valley. Check both light directions. |
 | Vegetation cluster shadows | Ground groups of trees with a shared footprint instead of projecting every leaf. |
 
 ## Implemented features
+
+Broken clouds shade the ground in Tuscany, the Scottish Highlands, Provence,
+the Serengeti, White Sands and Banaue. Sun position and ambient cloud drift
+shift the patches on scheduled frames. Clear and overcast skies skip them.
 
 Ridge shadows fade with each layer's haze. Exposed faces keep their direct
 light, and reflections use the same softened shadows as the terrain.

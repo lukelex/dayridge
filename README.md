@@ -6,6 +6,8 @@
 
 Dayridge draws 39 landscapes using the position of the sun and moon.
 Pick a scene, set the weather and save a PNG at your screen's resolution.
+Try `--weather cloud-sun` in Tuscany during daylight for patches of shade
+across the fields.
 You can also set wallpapers from your own photos, shuffle a collection or
 give each monitor a different view.
 

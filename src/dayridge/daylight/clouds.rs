@@ -11,18 +11,22 @@ pub(super) struct Shadow {
 
 impl Shadow {
   pub(super) fn new(terrain: Terrain, cover: f64, altitude: f64, hour: f64, drift: f64) -> Option<Self> {
-    if !matches!(terrain, Terrain::Tuscany | Terrain::Highlands)
-      || cover <= 0. || cover >= 0.88 || altitude <= 0.
-    {
+    if cover <= 0. || cover >= 0.88 || altitude <= 0. {
       return None;
     }
+    let contrast = match terrain {
+      Terrain::Tuscany | Terrain::Highlands | Terrain::Serengeti => 0.26,
+      // Preserve the fine rows of the crops and the dunes' pale highlights.
+      Terrain::Banaue | Terrain::Provence | Terrain::WhiteSands => 0.18,
+      _ => return None,
+    };
     // Trace back towards the sun. Limit the reach of grazing rays and
     // dissolve patches into the uniform diffuse light of an overcast sky.
     let reach = 0.13 / (0.42 + altitude.to_radians().tan());
     let broken = smooth(cover / 0.38) * smooth((0.88 - cover) / 0.50);
     Some(Self {
       offset: drift + hour.sin() * reach,
-      strength: 0.26 * broken * smooth(altitude / 15.),
+      strength: contrast * broken * smooth(altitude / 15.),
     })
   }
 

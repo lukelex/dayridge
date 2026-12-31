@@ -46,6 +46,10 @@ dayridge render fuji winter.png --size 3840x2160 \
 | `--season` | Optional date for seasonal artwork. Independent of the sun's date, so you can preview spring foliage in today's light. |
 | `--weather` | Choose `sun`, `moon`, `cloud`, `cloud-sun`, `cloud-moon`, `cloud-fog`, `cloud-rain`, `cloud-drizzle`, `cloud-snow` or `cloud-lightning`. |
 
+Use `--weather cloud-sun` in daylight to see patches of cloud shadow over
+Tuscany, the Scottish Highlands, Provence, the Serengeti, White Sands and
+Banaue. The shadows fade near sunset and under fully overcast skies.
+
 Weather is an input you supply. `moon` selects clear conditions; set the
 clock to nighttime to see moonlight. The renderer makes no forecast request.
 Effects vary by landscape. Output paths must end in `.png`; the parent
