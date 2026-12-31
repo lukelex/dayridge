@@ -4,7 +4,7 @@ use super::shore::*;
 fn fissures_stay_hot_when_the_crater_goes_dark() {
   let terrain = super::Terrain::Kilauea;
   let view = super::View::new(1600, 900, terrain);
-  let lake = Shore::new(terrain, &view, 1600, [0.04; 3], 0., 0.).unwrap();
+  let lake = Shore::new(terrain, &view, 1600, [0.04; 3], 0., 0., 0.).unwrap();
   assert!((545..645).any(|y| {
     lake.sample(500, y as f64 / 900.).is_some_and(|c| c[0] > 190. && c[2] < 40.)
   }));

@@ -57,6 +57,19 @@ impl Terrain {
       Self::Neuschwanstein => label!("Neuschwanstein, Germany"),
       Self::Banaue => label!("Banaue, Philippines"),
       Self::Gasadalur => label!("Gásadalur, Faroe Islands"),
+      Self::Kinderdijk => label!("Kinderdijk, Netherlands"),
+      Self::Venice => label!("San Giorgio Maggiore, Venice, Italy"),
+      Self::Giza => label!("Giza, Egypt"),
+      Self::Glenfinnan => label!("Glenfinnan Viaduct, Scotland"),
+      Self::HongKong => label!("Victoria Harbour, Hong Kong"),
+      Self::Chongqing => label!("Hongyadong, Chongqing, China"),
+      Self::AngkorWat => label!("Angkor Wat, Cambodia"),
+      Self::GreatWall => label!("Jinshanling, China"),
+      Self::Petra => label!("Al-Khazneh, Petra, Jordan"),
+      Self::GoldenGate => label!("Golden Gate Bridge, San Francisco, USA"),
+      Self::ShirakawaGo => label!("Shirakawa-go, Japan"),
+      Self::RioDeJaneiro => label!("Sugarloaf Mountain, Rio de Janeiro, Brazil"),
+      Self::TigersNest => label!("Paro Taktsang, Bhutan"),
     }
   }
 }

@@ -13,7 +13,7 @@ Norwegian village follow the daylight hours of your own city.
 
 ## Choose a view
 
-Run `dayridge scenes` for the exact names. Here are all 39, grouped by subject:
+Run `dayridge scenes` for the exact names. Here are all 52, grouped by subject:
 
 | Subject | Scene IDs |
 | --- | --- |
@@ -27,6 +27,9 @@ Run `dayridge scenes` for the exact names. Here are all 39, grouped by subject:
 | Fields and savanna | `provence`, `serengeti` |
 | Dunes and rock formations | `white-sands`, `monument-valley`, `cappadocia` |
 | Lakes, bays and villages | `moraine-lake`, `ha-long-bay`, `santorini`, `gasadalur` |
+| Harbors, canals and monuments | `kinderdijk`, `venice`, `giza`, `glenfinnan`, `hong-kong` |
+| Riverfronts and bays | `chongqing`, `golden-gate`, `rio-de-janeiro` |
+| Temples, villages and ancient routes | `angkor-wat`, `great-wall`, `petra`, `shirakawa-go`, `tigers-nest` |
 | Temples, monasteries and castles | `bagan`, `meteora`, `kyoto`, `neuschwanstein` |
 | Rice terraces | `banaue` |
 

@@ -65,6 +65,14 @@ Banaue with Tuscany; Meteora and Neuschwanstein with the Dolomites;
 Santorini, Ha Long Bay and Gásadalur with Geiranger; and Moraine Lake
 with Patagonia. Use the original ID whenever the reference lists it.
 
+For builds missing Kinderdijk, Venice or Hong Kong, use Geiranger for
+the reflected waterfront. Compare Giza with Grand Canyon and Glenfinnan
+with Tuscany for dry terrain and rolling hills respectively.
+
+For missing waterfronts (Chongqing, Angkor Wat, Golden Gate and Rio de
+Janeiro), use Geiranger. Compare the Great Wall and Shirakawa-go with
+Tuscany, Petra with Grand Canyon and Tiger's Nest with the Dolomites.
+
 The same thresholds apply separately to 20 additional scene and weather
 combinations at all three resolutions:
 

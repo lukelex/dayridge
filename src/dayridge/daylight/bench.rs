@@ -19,6 +19,13 @@ fn counterpart<'a>(source: &'a str, catalog: &str) -> &'a str {
     return source;
   }
   match source {
+    "scene:chongqing" | "scene:angkor-wat" | "scene:golden-gate" | "scene:rio-de-janeiro" => "scene:geiranger",
+    "scene:great-wall" | "scene:shirakawa-go" => "scene:tuscany",
+    "scene:petra" => "scene:grand-canyon",
+    "scene:tigers-nest" => "scene:dolomites",
+    "scene:kinderdijk" | "scene:venice" | "scene:hong-kong" => "scene:geiranger",
+    "scene:giza" => "scene:grand-canyon",
+    "scene:glenfinnan" => "scene:tuscany",
     "scene:bagan" | "scene:kyoto" | "scene:banaue" => "scene:tuscany",
     "scene:meteora" | "scene:neuschwanstein" => "scene:dolomites",
     "scene:santorini" | "scene:ha-long-bay" | "scene:gasadalur" => "scene:geiranger",

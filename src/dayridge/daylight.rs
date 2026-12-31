@@ -149,6 +149,19 @@ landscapes! {
   Neuschwanstein => neuschwanstein: "daylight/scenes/neuschwanstein/mod.rs",
   Banaue => banaue: "daylight/scenes/banaue/mod.rs",
   Gasadalur => gasadalur: "daylight/scenes/gasadalur/mod.rs",
+  Kinderdijk => kinderdijk: "daylight/scenes/kinderdijk/mod.rs",
+  Venice => venice: "daylight/scenes/venice/mod.rs",
+  Giza => giza: "daylight/scenes/giza/mod.rs",
+  Glenfinnan => glenfinnan: "daylight/scenes/glenfinnan/mod.rs",
+  HongKong => hong_kong: "daylight/scenes/hong-kong/mod.rs",
+  Chongqing => chongqing: "daylight/scenes/chongqing/mod.rs",
+  AngkorWat => angkor_wat: "daylight/scenes/angkor-wat/mod.rs",
+  GreatWall => great_wall: "daylight/scenes/great-wall/mod.rs",
+  Petra => petra: "daylight/scenes/petra/mod.rs",
+  GoldenGate => golden_gate: "daylight/scenes/golden-gate/mod.rs",
+  ShirakawaGo => shirakawa_go: "daylight/scenes/shirakawa-go/mod.rs",
+  RioDeJaneiro => rio_de_janeiro: "daylight/scenes/rio-de-janeiro/mod.rs",
+  TigersNest => tigers_nest: "daylight/scenes/tigers-nest/mod.rs",
 }
 
 pub(super) fn today() -> io::Result<String> {
@@ -1478,7 +1491,7 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   } else {
     sunlight::lateral((moon.x - 0.5) / 0.31, moon.altitude, 0.32 * moonlight * smooth(-alt / 8.))
   };
-  let shore_art = shore::Shore::new(terrain, &view, width, gain, daylight, side);
+  let shore_art = shore::Shore::new(terrain, &view, width, gain, daylight, side, season.winter);
   let mut relief = relief::Relief::new(terrain, &season, gain, horizon, side, gold * direct);
   if terrain == Terrain::Glacier {
     relief.ice_sun = (view.x(sun_x), clearance * direct * smooth((65. - alt) / 26.));

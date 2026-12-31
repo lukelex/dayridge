@@ -13,6 +13,8 @@ pub(super) const STRAW: u8 = 8;
 pub(super) const PINE: u8 = 9;
 
 pub(super) struct Shore {
+  pub(super) winter: f64,
+  pub(super) side: f64,
   gain: Color,
   pixels: Vec<u8>,
   palette: [Color; 10],
@@ -33,6 +35,7 @@ impl Shore {
     gain: Color,
     daylight: f64,
     side: f64,
+    winter: f64,
   ) -> Option<Self> {
     // Local coordinates in the original 1600×900 drawing; y rises from
     // the foot of the object. Keep the buffer independent of panorama width.
@@ -46,6 +49,8 @@ impl Shore {
     let stride = width.div_ceil(2);
     let lit = |c: Color| std::array::from_fn(|i| c[i] * gain[i]);
     let mut s = Self {
+      winter,
+      side,
       gain,
       scale,
       width,
@@ -289,6 +294,13 @@ impl Shore {
     self.rect(x + 56. * r, y + 46. * r, 6. * r, 14. * r, SLATE);
   }
 
+  // Keep bridge cables and roof trim equally thick at every slope.
+  pub(super) fn line(&mut self, (x, y): (f64, f64), (u, v): (f64, f64), width: f64, ink: u8) {
+    let scale = width * 0.5 / (u - x).hypot(v - y).max(0.001);
+    let (a, b) = ((y - v) * scale, (u - x) * scale);
+    self.poly(&[(x + a, y + b), (u + a, v + b), (u - a, v - b), (x - a, y - b)], ink);
+  }
+
   pub(super) fn pine(&mut self, x: f64, y: f64, h: f64) {
     self.rect(x - h * 0.01, y, h * 0.02, h * 0.97, INK);
     for i in 0..13 {
@@ -366,7 +378,7 @@ mod tests {
   #[test]
   fn partial_pairs_keep_the_adjacent_ink() {
     let view = View::new(1600, 900, Lofoten);
-    let mut s = Shore::new(Lofoten, &view, 1600, [1.; 3], 1., 0.).unwrap();
+    let mut s = Shore::new(Lofoten, &view, 1600, [1.; 3], 1., 0., 0.).unwrap();
     s.span(0, 0., 8., PINE);
     s.span(0, 1., 5., RED);
     s.span(0, 2., 3., WHITE);
@@ -378,7 +390,7 @@ mod tests {
   fn landmark_stays_on_the_same_bank_when_the_camera_widens() {
     for width in [1600, 3200] {
       let view = View::new(width, 900, Lofoten);
-      let houses = Shore::new(Lofoten, &view, width as usize, [1.; 3], 1., 0.).unwrap();
+      let houses = Shore::new(Lofoten, &view, width as usize, [1.; 3], 1., 0., 0.).unwrap();
       // Timber between the first window and the door.
       let x = 883 + 256 + 16 + (width as usize - 1600) / 2;
       assert_eq!(houses.sample(x, 0.66), Some(houses.palette[RED as usize]));

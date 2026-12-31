@@ -51,6 +51,8 @@ fn daylight_budget_daily_frames() {
       .timestamp_millis();
     for source in super::super::SCENES {
       let ambient_limit = match source {
+        "scene:chongqing" | "scene:angkor-wat" | "scene:golden-gate" | "scene:rio-de-janeiro" => limits[1],
+        "scene:kinderdijk" | "scene:venice" | "scene:hong-kong" => limits[1],
         "scene:lofoten" | "scene:jokulsarlon" | "scene:kirkjufell" => limits[2],
         "scene:mont-saint-michel" | "scene:lake-tekapo" | "scene:salar-de-uyuni" => limits[1],
         "scene:santorini" | "scene:ha-long-bay" | "scene:moraine-lake" | "scene:gasadalur" => limits[1],
