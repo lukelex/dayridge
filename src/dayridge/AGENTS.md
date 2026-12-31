@@ -1,7 +1,7 @@
 # Daylight wallpaper scenes
 
 Apply these rules to built-in landscapes and their shared renderer. Use
-[Fuji](daylight/fuji.rs) as the reference for visual quality and rendering
+[Fuji](daylight/scenes/fuji/mod.rs) as the reference for visual quality and rendering
 cost. Give each location its own composition, palette and materials.
 
 ## Before editing

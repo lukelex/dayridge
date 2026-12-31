@@ -1,5 +1,13 @@
 //! Val d'Orcia from the road to La Foce. The switchbacks, trees and
 //! farm are laid out in the same 1600 × 900 landscape coordinates.
+pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
+  id: "scene:tuscany",
+  base: [138., 126., 54.],
+  shore: 1.,
+  snowline: 0.,
+  artwork: None,
+};
+
 use super::{mix, season::Season, smooth, texture, texture_line, Color};
 
 fn crest(x: f64) -> f64 {

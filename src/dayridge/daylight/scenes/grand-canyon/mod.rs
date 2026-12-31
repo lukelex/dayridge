@@ -1,4 +1,12 @@
 //! Desert View, looking up the Colorado past Chuar Butte.
+pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
+  id: "scene:grand-canyon",
+  base: [151., 57., 43.],
+  shore: 1.,
+  snowline: 0.,
+  artwork: None,
+};
+
 use super::{mix, noise, smooth, terrain::profile, texture, texture_line, Color};
 
 // Outlines in the 1600 x 900 drawing. The far rim is almost level. The

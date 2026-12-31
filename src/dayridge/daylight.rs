@@ -4,11 +4,9 @@ use gdk_pixbuf::{prelude::PixbufLoaderExt, PixbufLoader};
 
 #[cfg(test)]
 mod bench;
-mod canyon;
 mod clouds;
 mod fog;
 mod lightning;
-mod fuji;
 mod illustration;
 mod moonlight;
 mod relief;
@@ -17,30 +15,60 @@ mod shore;
 mod snow;
 mod sunlight;
 mod terrain;
-mod tuscany;
-use terrain::Terrain;
+// Keep the published order: rotation and cached gallery slots depend on it.
+struct Landscape {
+  id: &'static str,
+  base: Color,
+  shore: f64,
+  snowline: f64,
+  artwork: Option<&'static [u8]>,
+}
 
-pub(super) const SCENES: [&str; 19] = [
-  "",
-  "scene:anse",
-  "scene:sossusvlei",
-  "scene:iguazu",
-  "scene:zhangjiajie",
-  "scene:lofoten",
-  "scene:fuji",
-  "scene:reynisfjara",
-  "scene:bora-bora",
-  "scene:dolomites",
-  "scene:milford",
-  "scene:highlands",
-  "scene:tuscany",
-  "scene:patagonia",
-  "scene:algonquin",
-  "scene:geiranger",
-  "scene:jokulsarlon",
-  "scene:arashiyama",
-  "scene:grand-canyon",
-];
+macro_rules! landscapes {
+  ($($variant:ident => $module:ident: $path:literal),+ $(,)?) => {
+    $(#[path = $path] mod $module;)+
+
+    #[derive(Clone, Copy, PartialEq)]
+    enum Terrain { $($variant),+ }
+
+    pub(super) const SCENES: [&str; 19] = [$($module::LANDSCAPE.id),+];
+
+    impl Terrain {
+      fn new(id: &str) -> Self {
+        match id {
+          $(key if key == $module::LANDSCAPE.id => Self::$variant,)+
+          _ => Self::Alpine,
+        }
+      }
+
+      fn landscape(self) -> &'static Landscape {
+        match self { $(Self::$variant => &$module::LANDSCAPE,)+ }
+      }
+    }
+  };
+}
+
+landscapes! {
+  Alpine => alpine_lake: "daylight/scenes/alpine-lake/mod.rs",
+  Seychelles => anse: "daylight/scenes/anse/mod.rs",
+  Dunes => sossusvlei: "daylight/scenes/sossusvlei/mod.rs",
+  Iguazu => iguazu: "daylight/scenes/iguazu/mod.rs",
+  Pillars => zhangjiajie: "daylight/scenes/zhangjiajie/mod.rs",
+  Lofoten => lofoten: "daylight/scenes/lofoten/mod.rs",
+  Fuji => fuji: "daylight/scenes/fuji/mod.rs",
+  Iceland => reynisfjara: "daylight/scenes/reynisfjara/mod.rs",
+  Lagoon => bora_bora: "daylight/scenes/bora-bora/mod.rs",
+  Dolomites => dolomites: "daylight/scenes/dolomites/mod.rs",
+  Milford => milford: "daylight/scenes/milford/mod.rs",
+  Highlands => highlands: "daylight/scenes/highlands/mod.rs",
+  Tuscany => tuscany: "daylight/scenes/tuscany/mod.rs",
+  Patagonia => patagonia: "daylight/scenes/patagonia/mod.rs",
+  Algonquin => algonquin: "daylight/scenes/algonquin/mod.rs",
+  Fjord => geiranger: "daylight/scenes/geiranger/mod.rs",
+  Glacier => jokulsarlon: "daylight/scenes/jokulsarlon/mod.rs",
+  Bamboo => arashiyama: "daylight/scenes/arashiyama/mod.rs",
+  Canyon => canyon: "daylight/scenes/grand-canyon/mod.rs",
+}
 
 pub(super) fn today() -> io::Result<String> {
   let now = gio::glib::DateTime::now_local().map_err(io::Error::other)?;
@@ -184,15 +212,9 @@ pub(super) fn advance(state: &mut Library, date: String, icon: &str) {
 }
 use gdk_pixbuf::Pixbuf;
 
-pub(super) fn art(source: &str) -> Option<&'static [u8]> {
-  match source {
-    "scene:anse" => Some(include_bytes!("../../assets/svg/anse.svg")),
-    "scene:sossusvlei" => Some(include_bytes!("../../assets/svg/sossusvlei.svg")),
-    "scene:iguazu" => Some(include_bytes!("../../assets/svg/iguazu.svg")),
-    "scene:zhangjiajie" => Some(include_bytes!("../../assets/svg/zhangjiajie.svg")),
-    "scene:arashiyama" => Some(include_bytes!("../../assets/svg/arashiyama.svg")),
-    _ => None,
-  }
+#[cfg(test)]
+fn art(source: &str) -> Option<&'static [u8]> {
+  Terrain::new(source).landscape().artwork
 }
 
 // Keep the original 1600×900 drawing in square pixels. Widen the view
@@ -1207,9 +1229,10 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
     gold * (1. - 0.65 * cover),
   );
   let horizon = mix(horizon, [242., 132., 141.], blue * 0.52);
-  let pillars = r.source == "scene:zhangjiajie";
-  let falls = r.source == "scene:iguazu";
-  let dunes = r.source == "scene:sossusvlei";
+  let terrain = Terrain::new(&r.source);
+  let pillars = terrain == Terrain::Pillars;
+  let falls = terrain == Terrain::Iguazu;
+  let dunes = terrain == Terrain::Dunes;
   let light_x = if alt > 0. {
     0.5 + 0.31 * hour.sin()
   } else {
@@ -1221,7 +1244,6 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
     daylight,
   );
   let sun_x = 0.5 + 0.31 * hour.sin();
-  let terrain = Terrain::new(&r.source);
   let view = View::new(w, h, terrain);
   let storm = lightning::Storm::new(&r.weather, terrain, &view, w, daylight);
   let aspect = w as f64 / h as f64;
@@ -1229,7 +1251,7 @@ fn paint_frame<const CLEARING: bool>(r: &Request, path: &Path, w: i32, h: i32) -
   let sun_y = (0.57 - 0.46 * (alt / 55.).tanh()) * sky_scale;
   let bow = 0.6 * r.droplets * smooth(alt / 5.) * smooth((32. - alt) / 14.) * smooth(direct / 0.5);
   let mut photo = None;
-  let layer = art(&r.source)
+  let layer = terrain.landscape().artwork
     .map(|svg| illustration::load(svg, w, h, &view, path, r, terrain))
     .transpose()?;
   let rgba = layer.as_deref();

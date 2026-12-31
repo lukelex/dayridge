@@ -13,6 +13,8 @@ Each command runs once and exits. Rendering works offline without a display
 server. For a wallpaper that follows the day, a desktop shell or scheduler
 can [ask Dayridge when to draw the next frame](wiki/Automation.md).
 
+[Browse all 19 landscapes](src/dayridge/daylight/scenes/README.md)
+
 ## Render your first landscape
 
 On **x86-64 Linux** with glibc 2.39+, GLib, GdkPixbuf and SVG support, use

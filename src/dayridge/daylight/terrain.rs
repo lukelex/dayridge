@@ -1,27 +1,6 @@
 use super::{mix, noise, ridge, smooth, texture, Color};
 
-#[derive(Clone, Copy, PartialEq)]
-pub(super) enum Terrain {
-  Alpine,
-  Seychelles,
-  Dunes,
-  Iguazu,
-  Pillars,
-  Lofoten,
-  Fuji,
-  Iceland,
-  Lagoon,
-  Dolomites,
-  Milford,
-  Highlands,
-  Tuscany,
-  Patagonia,
-  Algonquin,
-  Fjord,
-  Glacier,
-  Bamboo,
-  Canyon,
-}
+use super::Terrain;
 use Terrain::*;
 
 // Each profile is a handful of control points along the same five depth
@@ -41,82 +20,16 @@ fn lit(rgb: Color, gain: Color) -> Color {
 }
 
 impl Terrain {
-  pub(super) fn new(id: &str) -> Self {
-    match id {
-      "scene:anse" => Seychelles,
-      "scene:sossusvlei" => Dunes,
-      "scene:iguazu" => Iguazu,
-      "scene:zhangjiajie" => Pillars,
-      "scene:lofoten" => Lofoten,
-      "scene:fuji" => Fuji,
-      "scene:reynisfjara" => Iceland,
-      "scene:bora-bora" => Lagoon,
-      "scene:dolomites" => Dolomites,
-      "scene:milford" => Milford,
-      "scene:highlands" => Highlands,
-      "scene:tuscany" => Tuscany,
-      "scene:patagonia" => Patagonia,
-      "scene:algonquin" => Algonquin,
-      "scene:geiranger" => Fjord,
-      "scene:jokulsarlon" => Glacier,
-      "scene:arashiyama" => Bamboo,
-      "scene:grand-canyon" => Canyon,
-      _ => Alpine,
-    }
+  pub(super) fn base(self) -> Color {
+    self.landscape().base
   }
 
   pub(super) fn shore(self) -> f64 {
-    match self {
-      Lofoten => 0.69,
-      Fuji => 0.72,
-      Iceland => 0.62,
-      Lagoon => 0.61,
-      Milford => 0.73,
-      Highlands => 0.74,
-      Tuscany => 1.,
-      Patagonia => 0.76,
-      Algonquin => 0.65,
-      Fjord => 0.72,
-      Glacier => 0.64,
-      Canyon | Bamboo => 1.,
-      Dolomites => 1.,
-      Alpine => 0.69,
-      Seychelles => 0.56,
-      Dunes | Pillars | Iguazu => 1.,
-    }
-  }
-
-  pub(super) fn base(self) -> Color {
-    match self {
-      Lofoten => [22., 54., 80.],
-      Dunes => [132., 78., 64.],
-      Iceland => [30., 38., 53.],
-      Lagoon => [9., 94., 77.],
-      Milford => [9., 62., 56.],
-      Highlands => [75., 87., 48.],
-      Tuscany => [138., 126., 54.],
-      Patagonia => [38., 58., 78.],
-      Algonquin => [12., 62., 48.],
-      Fjord => [14., 57., 68.],
-      Glacier => [30., 72., 99.],
-      Bamboo => [42., 83., 48.],
-      Canyon => [151., 57., 43.],
-      Dolomites => [22., 62., 59.],
-      _ => [12., 68., 76.],
-    }
+    self.landscape().shore
   }
 
   pub(super) fn snowline(self) -> f64 {
-    match self {
-      Lofoten => 0.32,
-      Fuji => 0.35,
-      Dolomites => 0.13,
-      Alpine => 0.31,
-      Patagonia => 0.21,
-      Fjord => 0.25,
-      Glacier => 0.39,
-      _ => 0.,
-    }
+    self.landscape().snowline
   }
 
   pub(super) fn ridges(self, x: f64) -> [f64; 5] {

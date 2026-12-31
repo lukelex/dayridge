@@ -1,5 +1,13 @@
 //! Lake Kawaguchiko. The far shore and cone are in landscape coordinates;
 //! the overhanging cherry is anchored to the near edge of the frame.
+pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
+  id: "scene:fuji",
+  base: [12., 68., 76.],
+  shore: 0.72,
+  snowline: 0.35,
+  artwork: None,
+};
+
 use super::{mix, noise, season::Season, smooth, terrain::profile, texture, texture_line, Color};
 
 const SUMMIT: f64 = 0.575;

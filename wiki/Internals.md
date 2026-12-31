@@ -9,7 +9,7 @@ Follow `dayridge render fuji evening.png` through the code:
    zone. `solar` computes the sun's elevation. The renderer combines it with
    moon phase, terrain and weather to determine illumination.
 3. [`View`](../src/dayridge/daylight.rs) places the landscape in
-   the requested aspect ratio. [Fuji](../src/dayridge/daylight/fuji.rs)
+   the requested aspect ratio. [Fuji](../src/dayridge/daylight/scenes/fuji/mod.rs)
    has its own geometry. Other scenes use embedded SVG layers, for example
    [Zhangjiajie](../assets/svg/zhangjiajie.svg).
 4. `paint_frame` shades the sky, land and water in bands. It writes a
