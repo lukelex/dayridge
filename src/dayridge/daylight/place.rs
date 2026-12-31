@@ -52,6 +52,7 @@ impl Terrain {
       Self::Santorini => label!("Oia, Santorini, Greece"),
       Self::HaLongBay => label!("Hạ Long Bay, Vietnam"),
       Self::MoraineLake => label!("Moraine Lake, Canada"),
+      Self::Meteora => label!("Meteora, Greece"),
     }
   }
 }
