@@ -1437,7 +1437,7 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   };
   // Snow retention uses direct exposure, before we account for ambient shade.
   if photo.is_none() && matches!(render.painter, Painter::Relief | Painter::Volcano) {
-    sunlight.occlude(&ridges, &view);
+    sunlight.occlude(&ridges, &view, render.haze_by_layer);
   }
   let base = mix([8., 16., 34.], season.base(terrain.base()), daylight);
   let ambient = Ambient::at(r.time, r.ambient && photo.is_none());

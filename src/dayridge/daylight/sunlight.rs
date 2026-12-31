@@ -53,7 +53,7 @@ impl Sunlight {
   // Smaller y means higher ground. Sample both walls of a hollow at two
   // distances so an open slope or a lone cliff doesn't acquire an outline.
   // Reuse the crest falloff in light(), including in water reflections.
-  pub(super) fn occlude(&mut self, ridges: &[[f64; 5]], view: &View) {
+  pub(super) fn occlude(&mut self, ridges: &[[f64; 5]], view: &View, haze: [f64; 5]) {
     let width = ridges.len();
     let step = view.span * (16. / 9.) / width as f64;
     let near = (0.024 / step).round().max(1.) as usize;
@@ -72,6 +72,11 @@ impl Sunlight {
         let shelter = a.min(b);
         if shelter > 0. {
           column[k].contrast -= 0.13 * smooth(shelter * scale);
+        }
+        // The palette already includes air between the ridge and viewer.
+        // Shadows only darken the fraction that comes from the surface.
+        if column[k].contrast < 0. {
+          column[k].contrast *= 1. - haze[k];
         }
       }
     }
@@ -242,7 +247,7 @@ mod tests {
         [0.5 - x.abs() * slope, 0.5 + x, 0.5, 0.5 + x.abs(), 0.5]
       }).collect();
       let mut light = Sunlight::new(&ridges, None, width * 9 / 16, &view, 30., 1., direct);
-      light.occlude(&ridges, &view);
+      light.occlude(&ridges, &view, [0.; 5]);
       let red = |k, depth| light.light([100.; 3], width / 2, k, depth, 0.)[0];
       assert_eq!(red(0, 0.18), 100.);
       if direct == 0. {
@@ -256,6 +261,21 @@ mod tests {
     assert!(valley < sample(1600, 0.3, 0.));
     assert!((valley - sample(3200, 0.7, 0.)).abs() < 0.01);
     assert!(sample(1600, 0.7, 1.) < sample(1600, 0., 1.));
+  }
+
+  #[test]
+  fn haze_fades_shadows_without_dimming_exposed_faces() {
+    let view = View::new(160, 90, Terrain::Alpine);
+    let ridges = [[0.5; 5]; 160];
+    let mut light = Sunlight::new(&ridges, None, 90, &view, 25., 1., 1.);
+    for face in &mut light.faces[80] {
+      face.contrast = -0.2;
+    }
+    light.faces[80][3].contrast = 0.1;
+    light.occlude(&ridges, &view, [1., 0.5, 0., 0.5, 0.]);
+    let red = |k| light.light([100.; 3], 80, k, 0., 0.)[0];
+    assert_eq!([red(0), red(1), red(2)], [100., 90., 80.]);
+    assert!((red(3) - 110.).abs() < 1e-9);
   }
 
   #[test]

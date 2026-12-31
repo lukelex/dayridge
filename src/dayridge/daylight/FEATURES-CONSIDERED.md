@@ -65,7 +65,6 @@ frame deadlines, palettes, ridge profiles and scanlines.
 
 | Idea | First experiment |
 | --- | --- |
-| Atmospheric fading | Reduce distant shadow contrast with the existing layer haze in Patagonia. |
 | Material-specific shadow colors | Compare cool snow, muted sand and red sandstone using per-frame palettes. |
 | Terrain contact shadows | Darken only known contact points, such as the foot of a cliff on a beach. |
 | Cloud shadows | Project coarse patches of existing cloud noise over Tuscany and the Highlands. Check clear and overcast limits. |
@@ -74,6 +73,9 @@ frame deadlines, palettes, ridge profiles and scanlines.
 | Vegetation cluster shadows | Ground groups of trees with a shared footprint instead of projecting every leaf. |
 
 ## Implemented features
+
+Ridge shadows fade with each layer's haze. Exposed faces keep their direct
+light, and reflections use the same softened shadows as the terrain.
 
 ### Light, landscape and water
 
