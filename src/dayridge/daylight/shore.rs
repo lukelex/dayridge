@@ -51,6 +51,7 @@ impl<'a> GroundShadow<'a> {
     let (x, foot, width, height) = match terrain {
       Terrain::Serengeti => (205., 712., 530., 330.),
       Terrain::Provence => (880., 570., 245., 113.),
+      Terrain::Dolomites => (186., 694., 390., 143.),
       _ => return None,
     };
     let reach = 1. / (0.60 + alt.to_radians().tan());
@@ -99,7 +100,8 @@ impl<'a> GroundShadow<'a> {
           hits += 1;
         }
       }
-      if hits > 0 {
+      // The lodge foundation extends downhill past the feet of the pines.
+      if hits > 0 && (y * 900. > self.art.bottom || self.art.sample(col, y).is_none()) {
         let shade = self.strength * hits as f64 / 3.;
         for (channel, weight) in rgb.iter_mut().zip([1., 0.86, 0.57]) {
           *channel = (*channel as f64 * (1. - weight * shade) + 0.5) as u8;
@@ -470,7 +472,7 @@ mod tests {
   }
   #[test]
   fn tree_shadows_reverse_and_fade_without_moving_the_tree() {
-    for terrain in [Terrain::Serengeti, Terrain::Provence] {
+    for terrain in [Terrain::Serengeti, Terrain::Provence, Terrain::Dolomites] {
       let view = View::new(1600, 900, terrain);
       let art = Shore::new(terrain, &view, 1600, [1.; 3], 1., 0., 0.).unwrap();
       let cast = |hour, alt, cover| GroundShadow::new(terrain, &art, &view, hour, alt, cover);

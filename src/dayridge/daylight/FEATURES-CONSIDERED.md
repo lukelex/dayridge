@@ -69,14 +69,17 @@ frame deadlines, palettes, ridge profiles and scanlines.
 
 ## Implemented features
 
-The Serengeti acacia and the cypresses and buildings in Provence cast
-shadows from their painted silhouettes. Nearby samples soften branch gaps.
+The Serengeti acacia, the cypresses and buildings in Provence and the
+Dolomites lodge and pines cast shadows from their painted silhouettes.
+Nearby samples soften branch gaps. Tuscany projects the farmhouse and
+distant grove onto the same hillsides as its cypresses.
 
-In Geirangerfjord, Milford Sound, Hạ Long Bay and Moraine Lake, nearby
-ridges shade the water and suppress direct sun glints beneath cliffs.
+In 13 sheltered lakes and coastal views, nearby ridges shade the water
+and suppress direct sun glints beneath cliffs. The [benchmark fixtures](../../../tests/daylight-performance.md)
+list the scenes.
 
-Broken clouds shade the ground in Tuscany, the Scottish Highlands, Provence,
-the Serengeti, White Sands and Banaue. Sun position and ambient cloud drift
+Broken clouds shade the ground in the landscapes with `cloud-shadow`
+enabled in [scene defaults](../../../effects/scenes.json). Sun position and ambient cloud drift
 shift the patches on scheduled frames. Clear and overcast skies skip them.
 
 Ridge shadows fade with each layer's haze. Exposed faces keep their direct

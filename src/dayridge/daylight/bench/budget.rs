@@ -88,6 +88,13 @@ fn weather_cases(source: &str) -> Vec<(&'static str, serde_json::Value, &'static
       previous,
     ));
   };
+  let terrain = super::super::Terrain::new(source);
+  if terrain.effects().cloud_shadow {
+    add("cloud-shadow", -4, "cloud-sun", 20, "");
+  }
+  if super::super::sheltered_water(terrain) {
+    add("water-shadow", -4, "sun", 15, "");
+  }
   match source {
     "" => {
       add("fog", -4, "cloud-fog", 5, "");
@@ -99,17 +106,11 @@ fn weather_cases(source: &str) -> Vec<(&'static str, serde_json::Value, &'static
       add("snow", 0, "cloud-snow", -8, "cloud-snow");
       add("pillar", -7, "sun", -12, "");
     }
-    "scene:tuscany" | "scene:highlands" | "scene:provence" | "scene:serengeti"
-    | "scene:white-sands" | "scene:banaue" => add("cloud-shadow", -4, "cloud-sun", 20, ""),
     "scene:golden-gate" => add("fog", -4, "cloud-fog", 12, ""),
     "scene:iguazu" => add("rainbow", -6, "sun", 21, "cloud-rain"),
     "scene:milford" => {
-      add("water-shadow", -4, "sun", 15, "");
       add("mist", -4, "sun", 7, "cloud-fog");
       add("rainbow", -6, "sun", 15, "cloud-rain");
-    }
-    "scene:geiranger" | "scene:ha-long-bay" | "scene:moraine-lake" => {
-      add("water-shadow", -4, "sun", 15, "");
     }
     "scene:bora-bora" => {
       add("rain", 0, "cloud-rain", 26, "");
@@ -160,7 +161,7 @@ fn weather_cases_activate_the_expected_effects() {
             .iter().any(|&reach| reach > 0.055)
         }
         "cloud-shadow" => {
-          if matches!(terrain, Terrain::Serengeti | Terrain::Provence) {
+          if matches!(terrain, Terrain::Serengeti | Terrain::Provence | Terrain::Dolomites) {
             use super::super::{shore::{GroundShadow, Shore}, View};
             let view = View::new(320, 180, terrain);
             let art = Shore::new(terrain, &view, 320, [1.; 3], 1., 0., 0.).unwrap();
@@ -194,7 +195,7 @@ fn weather_cases_activate_the_expected_effects() {
       count += 1;
     }
   }
-  assert_eq!(count, 26);
+  assert_eq!(count, 42);
 }
 
 // Read only at replay boundaries. This includes the display and every other

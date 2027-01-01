@@ -69,15 +69,18 @@ dayridge render fuji winter.png --size 3840x2160 \
 | `--weather` | Choose `sun`, `moon`, `cloud`, `cloud-sun`, `cloud-moon`, `cloud-fog`, `cloud-rain`, `cloud-drizzle`, `cloud-snow` or `cloud-lightning`. |
 
 Use `--weather cloud-sun` in daylight to see patches of cloud shadow over
-Tuscany, the Scottish Highlands, Provence, the Serengeti, White Sands and
-Banaue. The shadows fade near sunset and under fully overcast skies.
+Tuscany, the Scottish Highlands, Provence, the Serengeti, White Sands,
+Banaue, the Dolomites, Monument Valley, Bagan, Giza, Glenfinnan, the Great
+Wall and Shirakawa-gō. The shadows fade near sunset and under overcast skies.
 
-In Geirangerfjord, Milford Sound, Hạ Long Bay and Moraine Lake, low sunlight
-casts longer shadows across the water. Look for ripples and reflections
+Low sunlight casts longer shadows across sheltered water in Alpine Lake,
+Algonquin, Geirangerfjord, Milford Sound, Hạ Long Bay, Moraine Lake,
+Lofoten, the Scottish Highlands, Fitz Roy, Lake Tekapo, Kirkjufell,
+Gásadalur and Rio de Janeiro. Look for ripples and reflections
 inside the shade, with brighter glints on the open water.
 
-Compare morning and evening in the Serengeti or Provence to see the
-acacia and cypress shadows switch sides. Cloud cover softens them.
+Compare morning and evening in the Serengeti, Provence, Tuscany or the
+Dolomites to see tree shadows switch sides. Cloud cover softens them.
 
 Weather is an input you supply. `moon` selects clear conditions; set the
 clock to nighttime to see moonlight. The renderer makes no forecast request.

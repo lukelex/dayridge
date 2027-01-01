@@ -952,6 +952,16 @@ fn mirror_line(
   }
 }
 
+fn sheltered_water(terrain: Terrain) -> bool {
+  matches!(
+    terrain,
+    Terrain::Fjord | Terrain::Milford | Terrain::HaLongBay | Terrain::MoraineLake
+    | Terrain::Alpine | Terrain::Algonquin | Terrain::Lofoten | Terrain::Highlands
+    | Terrain::Patagonia | Terrain::LakeTekapo | Terrain::Kirkjufell
+    | Terrain::Gasadalur | Terrain::RioDeJaneiro
+  )
+}
+
 // Project the nearest banks onto the water in scene coordinates. Sweep
 // away from the sun so a tall headland also shelters adjacent columns.
 fn water_shade(
@@ -962,9 +972,7 @@ fn water_shade(
   hour: f64,
   cover: f64,
 ) -> Vec<f64> {
-  if !matches!(terrain, Terrain::Fjord | Terrain::Milford | Terrain::HaLongBay | Terrain::MoraineLake)
-    || alt <= 0. || cover >= 0.88
-  {
+  if !sheltered_water(terrain) || alt <= 0. || cover >= 0.88 {
     return vec![];
   }
   let shore = terrain.shore();
