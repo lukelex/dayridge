@@ -26,14 +26,14 @@ can [ask Dayridge when to draw the next frame](wiki/Automation.md).
 ## Render your first landscape
 
 On **x86-64 Linux** with glibc 2.39+, GLib and GdkPixbuf, use
-the [v0.3.0 release](https://github.com/lukelex/dayridge/releases/tag/v0.3.0).
+the [v0.4.0 release](https://github.com/lukelex/dayridge/releases/tag/v0.4.0).
 Current [source builds](wiki/Installation.md) include the five SVG landscapes
 and the resvg renderer in the executable. They need no system SVG loader.
 These commands use the [GitHub CLI](https://cli.github.com/) from an account
 with repository access. Run them in an empty directory.
 
 ```sh
-gh release download v0.3.0 -R lukelex/dayridge -p dayridge-linux-x86_64 -p SHA256SUMS
+gh release download v0.4.0 -R lukelex/dayridge -p dayridge-linux-x86_64 -p SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 chmod +x dayridge-linux-x86_64
 ./dayridge-linux-x86_64 render fuji fuji.png \
@@ -42,8 +42,7 @@ chmod +x dayridge-linux-x86_64
 
 Open `fuji.png` in your image viewer. The command replaces an existing
 `fuji.png` and leaves your desktop alone. The preview below shows the same
-scene and lighting with the cel shading in this checkout. The v0.3.0
-download uses the earlier artwork.
+scene and lighting.
 
 ![Cherry blossoms above a lake, with a low sun beside Mount Fuji](assets/fuji.jpg)
 

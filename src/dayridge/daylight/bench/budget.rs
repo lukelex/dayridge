@@ -326,13 +326,13 @@ fn checkout(root: &Path, revision: &str) -> PathBuf {
 
 // Only exempt the reviewed playback timer when its lifecycle still matches.
 fn check_preview(player: &str, gallery: &str) -> bool {
+  let start = "functionstart(){if(!allowed||busy||!browser.request||!browser.selectedFrame";
+  let play = ")returnoriginal=browser.requestsource=browser.scenehour=0playing=truenext()}";
+  let current_frame = gallery.contains("readonlypropertystringselectedFrame:loaded===request?sample:\"\"")
+    && player.contains(&format!("{start}{play}"));
   player.contains("propertyboolplaying:falsepropertyint")
     && player.contains("onCurrentChanged:if(!current)stop()functionstop(){playing=false")
-    && player.contains(concat!(
-      "functionstart(){if(!allowed||busy||!browser.request||!browser.selectedFrame||",
-      "browser.request!==browser.loaded)returnoriginal=browser.request",
-      "source=browser.scenehour=0playing=truenext()}"
-    ))
+    && (current_frame || player.contains(&format!("{start}||browser.request!==browser.loaded{play}")))
     && player.contains("if(hour===24){stop();return}")
     && player.matches("playing=").count() == 2
     && player.matches("start(").count() == 1
@@ -357,6 +357,11 @@ fn preview_requires_a_click_and_stops_with_playback() {
   );
   let gallery = "onClicked:{if(playback.playing)playback.stop()elseplayback.start()}";
   assert!(check_preview(player, gallery));
+  let indirect = player.replace("||browser.request!==browser.loaded", "");
+  assert!(!check_preview(&indirect, gallery));
+  let guarded = format!("readonlypropertystringselectedFrame:loaded===request?sample:\"\"{gallery}");
+  assert!(check_preview(&indirect, &guarded));
+  assert!(!check_preview(&indirect, &guarded.replace("loaded===request", "true")));
   for (from, to) in [
     ("playing:false", "playing:true"),
     ("playing=false", "playing=true"),
@@ -491,7 +496,8 @@ fn interactive_catalogue(gallery: &str, catalogue: &str) -> bool {
     && gallery.matches("reposition.").count() == 1
     && gallery.matches("switchView(").count() == 3
     && gallery.contains("onClicked:gallery.switchView(index)")
-    && gallery.contains("onClicked:{gallery.switchView(2,section.modelData.id)")
+    && (gallery.contains("onClicked:{gallery.switchView(2,section.modelData.id)")
+      || gallery.contains("onClicked:{gallery.switchView(DaylightGallery.AllScenes,section.modelData.id)"))
     && gallery.matches("catalogue.retry").count() == 1
     && gallery.contains("onClicked:catalogue.retry()")
     && catalogue.contains(r#"readonlypropertystringbatch:active&&entries?JSON.stringify([size,requested]):"""#)
@@ -535,6 +541,12 @@ fn timers(dir: &Path) -> Vec<String> {
     }
     let mut compact = compact_qml(&source);
     if interactive && name == "DaylightCatalogue.qml" {
+      // Tracking the requested keys changes result handling only.
+      compact = compact.replacen(
+        "pictures.batch=catalogue.batchpictures.pending=newSet(keys)pictures.command=args",
+        "pictures.batch=catalogue.batchpictures.command=args",
+        1,
+      );
       compact = compact.replacen(&compact_qml(THUMBNAILS), "", 1);
     }
     if interactive && name == "DaylightGallery.qml" {
