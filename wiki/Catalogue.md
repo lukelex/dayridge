@@ -81,6 +81,11 @@ such as Qt's `QUrl::fromLocalFile` when assigning a URL property. Paths may
 contain spaces or non-ASCII characters. `errors` holds an `id` and a
 human-readable `message` per failed scene. Diagnostics also go to stderr.
 
+Desktop clients can also call `dayridge thumbnails FOLDER URL ...` with the
+configured wallpaper folder and local photo URLs. This form checks the folder
+against preferences and prints one JSON object per line with `source`, `url`
+and `size`. Scene requests start with an option and return a single batch.
+
 For example, `dayridge thumbnails --json --scene fuji` returned this with
 an isolated `XDG_CACHE_HOME`:
 

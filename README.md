@@ -76,6 +76,9 @@ locations, categories and featured picks. Thumbnails are cached daytime
 PNGs, independent of desktop settings. See the [client guide](wiki/Catalogue.md)
 for filters, example responses and handling partial failures.
 
+For desktop photos, `dayridge thumbnails FOLDER URL ...` takes the configured
+wallpaper folder first and prints one JSON line per photo.
+
 ## Where to go next
 
 | I want to… | Read |

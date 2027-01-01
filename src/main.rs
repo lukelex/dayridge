@@ -11,11 +11,12 @@ Dayridge — landscape rendering and Linux wallpapers
   dayridge choose /absolute/image [--output NAME] [--position fill|fit|stretch|center]
   dayridge random [/absolute/folder]
   dayridge previous | restore | status
+  dayridge thumbnails FOLDER URL ...  (configured wallpaper folder, JSON lines)
 
 Run dayridge scenes for scene IDs such as chongqing, angkor-wat and petra.
 Use scenes --json for categories and featured scenes. Thumbnail filters
 intersect. Sizes: 160x90, 320x180 (default), 480x270, 640x360, 960x540.
-Thumbnail exits: 0 success, 1 all failed, 2 invalid request, 4 partial.
+Scene thumbnail exits: 0 success, 1 all failed, 2 invalid request, 4 partial.
 Render writes a 1920x1080 PNG by default, replacing OUTPUT.png.
 It uses the current time and your time zone unless overridden.
 Place: top-left, top-right, bottom-left, bottom-right (flag default), or off.
@@ -45,6 +46,9 @@ fn main() {
       [s, flag] if s == "scenes" && flag == "--json" => {
         println!("{}", dayridge::catalogue());
         return Ok(());
+      }
+      [s, folder, ..] if s == "thumbnails" && !folder.starts_with('-') => {
+        return dayridge::run(&args);
       }
       [s, rest @ ..] if s == "thumbnails" => {
         let batch = dayridge::thumbnails(rest).unwrap_or_else(|error| {

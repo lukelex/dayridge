@@ -15,6 +15,32 @@ fn cli(home: &Path) -> Command {
 }
 
 #[test]
+fn photo_thumbnails_use_the_configured_folder_and_emit_json_lines() {
+  let temp = tempfile::tempdir().unwrap();
+  let home = temp.path();
+  let folder = home.to_str().unwrap();
+  let config = home.join("config.json");
+  fs::write(&config, serde_json::json!({"wallpaper":{"folder":folder}}).to_string()).unwrap();
+  let source = format!("file://{folder}/photo.png");
+  assert!(cli(home).args(["render", "fuji", "photo.png", "--size", "320x180"])
+    .status().unwrap().success());
+  let photos = |dir: &str| cli(home).env("DAYRIDGE_CONFIG", &config)
+    .args(["thumbnails", dir, &source, &source]).output().unwrap();
+  let stale = photos("/old");
+  assert_eq!(stale.status.code(), Some(1));
+  assert!(stale.stdout.is_empty());
+  let out = photos(folder);
+  assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+  let lines = String::from_utf8(out.stdout).unwrap();
+  assert_eq!(lines.lines().count(), 2);
+  for line in lines.lines() {
+    let row: serde_json::Value = serde_json::from_str(line).unwrap();
+    assert_eq!(row["source"], source);
+    assert!(row["url"].as_str().unwrap().starts_with("file://"));
+  }
+}
+
+#[test]
 fn render_every_scene_without_a_desktop() {
   let temp = tempfile::tempdir().unwrap();
   let dir = temp.path();

@@ -197,7 +197,7 @@ fn concurrent_openers_share_one_complete_png() {
 fn invalid_requests_do_no_work_and_failed_publication_keeps_other_results() {
   let temp = tempfile::tempdir().unwrap();
   let home = temp.path();
-  for args in [&[][..], &["--json", "--scene"], &["--json", "--size", "9000x9000"],
+  for args in [&[][..], &["--scene", "fuji"], &["--json", "--scene"], &["--json", "--size", "9000x9000"],
     &["--json", "--category", "bogus"], &["--json", "--scene", "fuji", "--scene", "../x"],
     &["--json", "--unknown"], &["--json", "--featured", "--featured"]] {
     let out = cli(home).arg("thumbnails").args(args).output().unwrap();
