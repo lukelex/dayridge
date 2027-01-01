@@ -16,9 +16,21 @@ pub(super) fn pigment([r, g, b]: Color) -> Color {
   [r, g, b].map(|v| (v + 0.31 * (v - mid)).clamp(6., 255.))
 }
 
+// Add radiance measured in multiples of display white. Approximate linear
+// light with gamma 2 and compress (base + extra) / (1 + extra) back to SDR.
+// This leaves unlit channels alone and needs no floating-point frame buffer.
+#[inline]
+pub(super) fn highlight(base: Color, radiance: Color, strength: f64) -> Color {
+  std::array::from_fn(|i| {
+    let extra = radiance[i] * strength;
+    ((base[i] * base[i] + 65025. * extra) / (1. + extra)).sqrt()
+  })
+}
+
 pub(super) struct SunTrail {
   gold: Color,
   cream: Color,
+  sun: Color,
 }
 
 impl SunTrail {
@@ -26,6 +38,7 @@ impl SunTrail {
     Self {
       gold: light.tone(0xffdb77, 0xffbb55, 0xff993e, 0xff993e),
       cream: mix(flash, [255., 249., 204.], 0.64),
+      sun: [1., 0.52, 0.16].map(|v| v * (1.6 + 2.4 * light.gold)),
     }
   }
 
@@ -34,25 +47,41 @@ impl SunTrail {
   #[inline]
   pub(super) fn paint(&self, water: Color, power: f64, dx: f64, crest: f64, chop: f64, sheltered: bool) -> Color {
     let level = crest + 0.42 * chop - 0.19 * dx.abs() - if sheltered { 0.24 } else { 0. };
-    if level > 0.82 {
-      mix(water, self.cream, power * 0.96)
+    let (paint, energy) = if level > 0.82 {
+      (mix(water, self.cream, power * 0.96), 1.)
     } else if level > 0.63 {
-      mix(water, self.gold, power * 0.54)
+      (mix(water, self.gold, power * 0.54), 0.25)
     } else {
-      water
+      return water;
+    };
+    if sheltered {
+      return paint;
     }
+    highlight(paint, self.sun, power * energy)
   }
 }
 
 #[test]
 fn sunlight_breaks_over_crests_and_thins_under_decks() {
-  let trail = SunTrail { gold: [100.; 3], cream: [200.; 3] };
+  let trail = SunTrail { gold: [100.; 3], cream: [200.; 3], sun: [2.; 3] };
   let sample = |dx, crest, shadow| trail.paint([0.; 3], 1., dx, crest, 0.5, shadow)[0];
   assert_eq!(sample(0., 0.1, false), 0.);
-  assert_eq!(sample(0., 0.7, false), 192.);
-  assert_eq!(sample(-1., 0.7, false), 54.);
+  assert!(sample(0., 0.7, false) > 192.);
+  assert!(sample(-1., 0.7, false) > 54.);
   assert_eq!(sample(1., 0.7, true), 0.);
   assert_eq!(trail.paint([7.; 3], 0., 0., 1., 1., false), [7.; 3]);
+}
+
+#[test]
+fn highlights_preserve_white_and_approach_it_without_clipping() {
+  let base = [255., 80., 20.];
+  let sun = [1., 0.5, 0.];
+  assert_eq!(highlight(base, sun, 0.), base);
+  let soft = highlight(base, sun, 1.);
+  let bright = highlight(base, sun, 8.);
+  assert_eq!(bright[0], 255.);
+  assert!(80. < soft[1] && soft[1] < bright[1] && bright[1] < 255.);
+  assert_eq!(bright[2], 20.);
 }
 
 pub(super) struct Light {
