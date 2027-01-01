@@ -145,6 +145,14 @@ fn house(s: &mut Shore, x: f64, y: f64, r: f64) {
     WOOD,
   );
   s.poly(&[p(94., 0.), p(94., 43.), p(169., 64.), p(169., 22.)], INK);
+  for h in [6., 32., 42., 53., 81., 109.] {
+    let inset = ((h - 43.) * 0.44_f64).max(0.);
+    s.line(p(inset, h), p(94. - inset, h), 2.4 * r, INK);
+  }
+  for i in 0..6 {
+    let u = 3. + 17. * i as f64;
+    s.line(p(u, 0.), p(u, 46.), 2. * r, INK);
+  }
   for i in 0..5 {
     s.rect(
       x + (6. + i as f64 * 17.) * r,

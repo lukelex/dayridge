@@ -122,6 +122,10 @@ fn draw(s: &mut Shore) {
       s.rect(310. + j as f64 * w * 0.105, y - 5., 6., 41., INK);
     }
     s.rect(313. - 0.65 * w, y, w * 1.3, 7., INK);
+    for j in -10..=10 {
+      s.rect(312. + j as f64 * w * 0.06, y + 6., 2., 8., RED);
+    }
+    s.rect(313. - 0.64 * w, y + 13., w * 1.28, 2., RUST);
     s.poly(
       &[
         p(-1., 52.),

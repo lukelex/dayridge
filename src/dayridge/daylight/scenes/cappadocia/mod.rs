@@ -17,12 +17,22 @@ fn draw(s: &mut Shore) {
         let top = (width, h);
         s.poly(&[point(a, last), point(b, last), point(b, top), point(a, top)], c);
       }
+      for i in -4..=4 {
+        let t = i as f64 * 0.22;
+        s.line(
+          (x + t * last.0 * r, y + last.1 * r),
+          (x + t * width * r, y + h * r),
+          1.25 * r,
+          if t * s.side > 0.28 { STRAW } else { WOOD },
+        );
+      }
       last = (width, h);
     }
     for dx in [-6., 5.] {
       s.rect(x + dx * r, y + 7. * r, r, 14. * r, INK);
     }
     s.rect(x - 7. * r, y, 14. * r, 9. * r, WOOD);
+    s.rect(x - 8. * r, y + 7. * r, 16. * r, 2. * r, INK);
   }
 }
 use super::relief::Material::*;
@@ -71,7 +81,17 @@ fn ridges(x: f64) -> [f64; 5] {
         (0.24, 0.61),
         (0.27, 0.55),
         (0.32, 0.7),
+        (0.348, 0.58),
+        (0.355, 0.577),
+        (0.369, 0.67),
+        (0.385, 0.53),
+        (0.396, 0.52),
+        (0.412, 0.65),
         (0.49, 0.75),
+        (0.54, 0.64),
+        (0.562, 0.54),
+        (0.572, 0.54),
+        (0.59, 0.65),
         (0.62, 0.58),
         (0.66, 0.41),
         (0.68, 0.4),

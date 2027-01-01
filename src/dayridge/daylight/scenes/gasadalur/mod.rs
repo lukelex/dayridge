@@ -141,6 +141,8 @@ fn draw(s: &mut Shore) {
     let y = foundation(x, y, r);
     s.poly(&[(x, y), (x + 81. * r, y), (x + 95. * r, y - 4.), (x - 4., y - 2.)], PINE);
     s.cabin(x, y, r);
+    s.rect(x + 5. * r, y + 29. * r, 67. * r, 4. * r, PINE);
+    s.rect(x + 54. * r, y + 37. * r, 6. * r, 15. * r, INK);
   }
   s.poly(
     &[

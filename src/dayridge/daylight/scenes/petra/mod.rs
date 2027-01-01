@@ -118,6 +118,11 @@ fn draw(s: &mut Shore) {
   s.rect(88., 28., 408., 324., WOOD);
   s.rect(119., 35., 346., 155., RUST);
   s.rect(249., 30., 85., 128., INK);
+  for (x, y, w, h, ink) in [(240., 29., 103., 134., WOOD), (235., 163., 113., 6., STRAW)] {
+    s.rect(x, y, 5., h, ink);
+    s.rect(x + w - 5., y, 5., h, ink);
+    s.rect(x, y + h, w, 4., ink);
+  }
   for x in [109., 174., 220., 363., 409., 474.] {
     column(s, x, 29., 158., 24.);
   }
@@ -130,6 +135,10 @@ fn draw(s: &mut Shore) {
   }
   s.poly(&[(67., 221.), (291., 279.), (515., 221.)], RUST);
   s.poly(&[(100., 221.), (291., 270.), (482., 221.)], STRAW);
+  s.poly(&[(141., 227.), (291., 262.), (441., 227.)], WOOD);
+  for j in 0..50 {
+    s.rect(76. + j as f64 * 8.6, 191., 3., 7., WOOD);
+  }
   s.line((67., 221.), (291., 279.), 7., WHITE);
   s.line((291., 279.), (515., 221.), 7., WHITE);
   s.rect(102., 281., 379., 85., RUST);
@@ -165,6 +174,11 @@ fn column(s: &mut Shore, x: f64, y: f64, h: f64, w: f64) {
   s.rect(x - w / 2., y, w, h, STRAW);
   s.rect(x + w * 0.22, y, w * 0.28, h, WOOD);
   s.rect(x - w * 0.4, y, w * 0.12, h, WHITE);
+  for j in 0..5 {
+    let u = x + (j as f64 - 2.) * w * 0.12;
+    s.rect(u, y + 12., 0.85, h - 27., WOOD);
+    s.rect(u, y + h - 15., 2., 6., RUST);
+  }
   for b in [y, y + h - 9.] {
     s.rect(x - w * 0.69, b, w * 1.38, 9., STRAW);
     s.rect(x - w * 0.78, b + 6., w * 1.56, 3., WHITE);
