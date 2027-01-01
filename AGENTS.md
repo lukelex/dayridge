@@ -31,6 +31,9 @@ normal build, tests and headless rendering independent of the dotfiles.
   of private preferences and collections.
 - Update `README.md`, `wiki/` and CLI help when examples or behavior change.
   The GitHub wiki is a separate repository. Verify commands before publishing.
+- When adding or revising a landscape or auditing the catalogue, automatically
+  [categorize scenes from the artwork](src/dayridge/AGENTS.md#categorize-scenes-automatically).
+  Include metadata updates in the same change without waiting for a separate request.
 
 ## Publishing releases
 

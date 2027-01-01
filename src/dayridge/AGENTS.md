@@ -15,6 +15,32 @@ cost. Give each location its own composition, palette and materials.
 3. Start with one scene. Keep location-specific work in its Rust module or
    artwork. Change shared rendering only when the effect belongs across scenes.
 
+## Categorize scenes automatically
+
+When adding a scene or changing existing artwork, inspect the affected
+daytime renders at gallery size and update their metadata in
+[`places!`](daylight/catalogue.rs) as part of the task. For a catalogue
+audit, check **every registered scene**, filling gaps and correcting stale
+assignments. Make these decisions yourself using the following rules:
+
+- Choose the primary category from the dominant visible subject. For
+  example, Kīlauea shows a volcanic crater, so use `MOUNTAINS` even though
+  the viewpoint is on an island. Put that category first.
+- Use the existing categories: `MOUNTAINS`, `COASTS`, `LAKES`, `FORESTS`
+  and `DESERTS`. Add a secondary category only when someone browsing it
+  would reasonably want this view. Never categorize by weather, time of
+  day or season.
+- Preserve published IDs and registry order. Check names, diacritics and
+  locations. Keep three visually distinct featured scenes per primary
+  category. Rebalance affected groups when moving a featured scene.
+- Follow the [registration guide](daylight/scenes/README.md#register-the-scene-for-browsers).
+  Verify `scenes --json`, inspect `thumbnails --json --featured` and the
+  affected `--category` results using an isolated cache, then run
+  `cargo test --locked --test cli catalogue::`.
+
+Store the decisions in Dayridge's registry metadata. Keep catalogue queries
+offline and free of model calls, rendering and client-side category lists.
+
 ## Paint a recognizable place
 
 - Block in the largest light and dark shapes first. At gallery size, the
