@@ -37,6 +37,15 @@ jobs:
           target/release/dayridge render fuji "$RUNNER_TEMP/fuji.png" \
             --at 2026-06-21T18:00:00Z --location 45,0 --season 2026-04-11 --weather sun
           test -s "$RUNNER_TEMP/fuji.png"
+      - name: Verify standalone and dotpkg release artifacts
+        run: |
+          tag=v$(target/release/dayridge --version | cut -d' ' -f2)
+          bash scripts/package-release target/release/dayridge "$tag"
+          cd dist
+          sha256sum -c SHA256SUMS
+          tar -xzf "dayridge-$tag-linux-x86_64.tar.gz"
+          cmp dayridge/dayridge dayridge-linux-x86_64
+          dayridge/dayridge --version
 
   benchmark:
     name: Daylight performance budget

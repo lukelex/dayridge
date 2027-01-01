@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+binary=${1:?expected path to the release executable}
+version=${2:?expected release tag, e.g. v0.2.0}
+[[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+mkdir -p dist
+install -m755 "$binary" dist/dayridge-linux-x86_64
+cd dist
+name=dayridge-linux-x86_64
+archive=dayridge-$version-linux-x86_64.tar.gz
+tar --owner=0 --group=0 --numeric-owner --mtime=@0 \
+  --transform="s|^${name}$|dayridge/dayridge|" -cf - "$name" | gzip -n > "$archive"
+test "$(tar -tzf "$archive")" = dayridge/dayridge
+tar -xOzf "$archive" dayridge/dayridge | cmp - "$name"
+sha256sum "$name" "$archive" > SHA256SUMS

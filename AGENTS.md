@@ -32,6 +32,18 @@ normal build, tests and headless rendering independent of the dotfiles.
 - Update `README.md`, `wiki/` and CLI help when examples or behavior change.
   The GitHub wiki is a separate repository. Verify commands before publishing.
 
+## Publishing releases
+
+For every Linux x86-64 release, run the validation below from the tagged
+checkout, then run `bash scripts/package-release target/release/dayridge "$tag"`
+in a clean output workspace. Publish all three files from `dist/` together:
+`dayridge-linux-x86_64`, `dayridge-$tag-linux-x86_64.tar.gz` and `SHA256SUMS`.
+The archive must contain the same executable at `dayridge/dayridge`;
+dotpkg relies on this path. Keep the standalone download available.
+Before announcing a release, download all three assets into an empty
+directory, run `sha256sum -c SHA256SUMS`, extract the archive and run
+`cmp dayridge/dayridge dayridge-linux-x86_64` and `./dayridge/dayridge --version`.
+
 ## Validation
 
 Run `cargo test --locked`, `cargo build --locked --release` and
