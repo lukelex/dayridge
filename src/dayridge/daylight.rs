@@ -1595,6 +1595,12 @@ fn paint_frame<const ART: bool>(
     0.
   };
   let clearance = if alt > 0. { exposed_disc } else { 0. };
+  let trail = cel::SunTrail::new(&light, highlight);
+  let roughness = match render.water {
+    Water::Surf | Water::Reef(_) => 1.15,
+    Water::Channel | Water::Ice => 0.72,
+    _ => 1.,
+  };
   let reflection = if alt > 0. {
     smooth(alt / 7.) * direct * clearance
   } else {
@@ -1807,14 +1813,31 @@ fn paint_frame<const ART: bool>(
       };
       let sky_y = v / (0.63 * sky_scale);
       let background = mix(top, horizon, smooth(sky_y));
+      let trail_depth = if falls { ((y - 0.84) / 0.16).max(0.) } else { depth };
       let glint_scale = if alt > 0. {
-        1.
+        view.span * 1600. / ((12. + 65. * trail_depth) * roughness)
       } else if surface_moon {
         aspect / moon_trail(terrain, depth)
       } else {
         aspect / (0.68 + 0.94 * smooth(depth))
       };
       let intensity = reflection * edge;
+      let chop = if clearance > 0. && (water || falls) {
+        noise((((scene_y + ambient.water) * 680.) as u32) + 132)
+      } else {
+        0.
+      };
+      let highlight_water = |lake, x: f64, wave, power| {
+        if alt <= 0. {
+          return glint(lake, reflected_light, x - light_x, wave, power, glint_scale);
+        }
+        let dx = (x - light_x) * glint_scale;
+        if power > 0. && dx.abs() < 4.2 {
+          trail.paint(lake, power, dx, wave, chop, false)
+        } else {
+          lake
+        }
+      };
       let moon_glint = |lake, x: f64, wave: f64| {
         if intensity == 0. {
           return lake;
@@ -1847,20 +1870,18 @@ fn paint_frame<const ART: bool>(
         } else if wave < 0.19 {
           lake = mix(lake, tint, 0.42 * edge * smooth((0.19 - wave) * 17.));
         }
-        if !surface_moon {
-          lake = glint(
-            lake,
-            reflected_light,
-            x - light_x,
-            wave,
-            intensity,
-            glint_scale,
-          );
+        // Keep surf, sand and ice masks above the glitter. Clear reef
+        // pigment sits below the sunlit surface.
+        let reef_sun = alt > 0. && matches!(render.water, Water::Reef(_));
+        if !surface_moon && !reef_sun {
+          lake = highlight_water(lake, x, wave, intensity);
         }
         let lake = water_line(lake, view.x(x), aurora.get(col));
         // Surface highlights sit above the reef tint, but below seasonal ice.
         let lake = if surface_moon {
           moon_glint(lake, x, wave)
+        } else if reef_sun {
+          highlight_water(lake, x, wave, intensity)
         } else {
           lake
         };
@@ -2090,13 +2111,11 @@ fn paint_frame<const ART: bool>(
               }
               foreground = mix(foreground, horizon, art_haze);
               if pool {
-                foreground = glint(
+                foreground = highlight_water(
                   mix(foreground, top, 0.32),
-                  reflected_light,
-                  x - light_x,
+                  x,
                   waves((x - light_x + 1.) * 85.),
                   0.45 * reflection,
-                  glint_scale,
                 );
               }
               if weather.settled > 0. && row > 0 && ground {

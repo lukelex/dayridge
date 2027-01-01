@@ -6,6 +6,7 @@ pub(super) fn paint(p: &mut Canvas, l: &Light, bank: usize, cx: f64, power: f64,
   let shoal = l.tone(0x16e4de, 0x5994ac, 0x6279a3, 0x0c608b);
   let shadow = l.tone(0x024ba1, 0x413872, 0x3e2d65, 0x061a43);
   let flash = l.tone(0xeaffff, 0xfff5c5, 0xffdf88, 0x96efff);
+  let trail = super::super::cel::SunTrail::new(l, flash);
   let scale = p.scale;
   let width = p.width;
   let stride = width * 3;
@@ -43,14 +44,17 @@ pub(super) fn paint(p: &mut Canvas, l: &Light, bank: usize, cx: f64, power: f64,
         let source = bank.saturating_sub(1 + (dy * scale) as usize);
         let reef = smooth((depth - edge + 0.28 + ripple * 0.0009) * 2.7);
         let mut c = mix(deep, shoal, reef * 0.91);
-        if source >= p.skyline[offset] {
+        let reflected = source >= p.skyline[offset];
+        if reflected {
           let index = source * stride + offset * 3;
           let bank_color = std::array::from_fn(|k| land[index + k] as f64);
           let tint = mix(shadow, bank_color, tint_strength);
           c = mix(c, tint, 0.9 - reef * 0.5 - 0.27 * depth);
         }
         let dx = (j as f64 - cx) * spread;
-        if power > 0. && dx.abs() < 7. {
+        if alt > 0. && power > 0. && dx.abs() < 4.2 {
+          c = trail.paint(c, power, dx, crest, chop, reflected && y < 28.);
+        } else if alt <= 0. && power > 0. && dx.abs() < 7. {
           let sparkle = smooth((crest + chop * 0.32 - 0.54 - 0.1 * dx.abs()) * 9.);
           c = mix(c, flash, reflection * (0.36 + 0.64 * sparkle) / (1. + 0.5 * dx * dx));
         }

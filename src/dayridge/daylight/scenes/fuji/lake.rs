@@ -6,7 +6,7 @@ pub(super) fn paint(p: &mut Canvas, l: &Light, bank: usize, cx: f64, power: f64,
   let far = l.tone(0x66d8f6, 0xffbd91, 0xff896c, 0x518bd2);
   let near = l.tone(0x1397d4, 0x52549d, 0x39387d, 0x0a2558);
   let flash = l.tone(0xe6ffff, 0xffebaf, 0xffca78, 0x9bd8fc);
-  let shine = if sun { flash } else { [204., 235., 255.] };
+  let trail = super::super::cel::SunTrail::new(l, flash);
   let step = 1. / p.scale;
   let height = (p.height - bank).max(1);
   render_rows(water, stride, |start, band| {
@@ -42,9 +42,11 @@ pub(super) fn paint(p: &mut Canvas, l: &Light, bank: usize, cx: f64, power: f64,
           c = mix(c, near, 0.25 * smooth((-wave - 0.36) * 24.));
         }
         let dx = (j as f64 - cx) * width;
-        if power > 0. && dx.abs() < 3. {
+        if sun && power > 0. && dx.abs() < 4.2 {
+          c = trail.paint(c, power, dx, a + 0.5, b + 0.5, depth < 0.08 && row >= p.skyline[j]);
+        } else if !sun && power > 0. && dx.abs() < 3. {
           let flicker = 0.13 + 0.87 * smooth(0.64 + 3.7 * a + 1.8 * b);
-          c = mix(c, shine, power * flicker * smooth(1. - dx.abs() / 3.) / (1. + dx * dx));
+          c = mix(c, [204., 235., 255.], power * flicker * smooth(1. - dx.abs() / 3.) / (1. + dx * dx));
         }
         let bias = 0.5 + grain(y, j);
         pixel.copy_from_slice(&c.map(|v| (v + bias) as u8));

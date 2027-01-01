@@ -16,6 +16,45 @@ pub(super) fn pigment([r, g, b]: Color) -> Color {
   [r, g, b].map(|v| (v + 0.31 * (v - mid)).clamp(6., 255.))
 }
 
+pub(super) struct SunTrail {
+  gold: Color,
+  cream: Color,
+}
+
+impl SunTrail {
+  pub(super) fn new(light: &Light, flash: Color) -> Self {
+    Self {
+      gold: light.tone(0xffdb77, 0xffbb55, 0xff993e, 0xff993e),
+      cream: mix(flash, [255., 249., 204.], 0.64),
+    }
+  }
+
+  // dx is measured in local trail widths. Reuse the surface's own waves
+  // so the painted edges move with the reflected shoreline.
+  #[inline]
+  pub(super) fn paint(&self, water: Color, power: f64, dx: f64, crest: f64, chop: f64, sheltered: bool) -> Color {
+    let level = crest + 0.42 * chop - 0.19 * dx.abs() - if sheltered { 0.24 } else { 0. };
+    if level > 0.82 {
+      mix(water, self.cream, power * 0.96)
+    } else if level > 0.63 {
+      mix(water, self.gold, power * 0.54)
+    } else {
+      water
+    }
+  }
+}
+
+#[test]
+fn sunlight_breaks_over_crests_and_thins_under_decks() {
+  let trail = SunTrail { gold: [100.; 3], cream: [200.; 3] };
+  let sample = |dx, crest, shadow| trail.paint([0.; 3], 1., dx, crest, 0.5, shadow)[0];
+  assert_eq!(sample(0., 0.1, false), 0.);
+  assert_eq!(sample(0., 0.7, false), 192.);
+  assert_eq!(sample(-1., 0.7, false), 54.);
+  assert_eq!(sample(1., 0.7, true), 0.);
+  assert_eq!(trail.paint([7.; 3], 0., 0., 1., 1., false), [7.; 3]);
+}
+
 pub(super) struct Light {
   pub(super) day: f64,
   pub(super) gold: f64,
