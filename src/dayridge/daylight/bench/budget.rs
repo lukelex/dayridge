@@ -159,7 +159,15 @@ fn weather_cases_activate_the_expected_effects() {
           super::super::water_shade(terrain, &ridges, 1., alt, hour, cover)
             .iter().any(|&reach| reach > 0.055)
         }
-        "cloud-shadow" => clouds::Shadow::new(terrain, cover, alt, hour, 0.).is_some(),
+        "cloud-shadow" => {
+          if matches!(terrain, Terrain::Serengeti | Terrain::Provence) {
+            use super::super::{shore::{GroundShadow, Shore}, View};
+            let view = View::new(320, 180, terrain);
+            let art = Shore::new(terrain, &view, 320, [1.; 3], 1., 0., 0.).unwrap();
+            assert!(GroundShadow::new(terrain, &art, &view, hour, alt, cover).is_some());
+          }
+          clouds::Shadow::new(terrain, cover, alt, hour, 0.).is_some()
+        }
         "fog" => weather.fog > 0.,
         "rain" => weather.rain > 0.,
         "lightning" => {

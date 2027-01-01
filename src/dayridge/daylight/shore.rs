@@ -27,6 +27,88 @@ pub(super) struct Shore {
 
 pub(super) type Landmark = ((f64, f64, f64, f64), fn(&mut Shore));
 
+pub(super) struct GroundShadow<'a> {
+  art: &'a Shore,
+  foot: f64,
+  left: isize,
+  width: usize,
+  height: f64,
+  dx: f64,
+  dy: f64,
+  strength: f64,
+  acacia: bool,
+}
+
+impl<'a> GroundShadow<'a> {
+  pub(super) fn new(
+    terrain: Terrain, art: &'a Shore, view: &View, hour: f64, alt: f64, cover: f64,
+  ) -> Option<Self> {
+    if alt <= 0. || cover >= 0.88 {
+      return None;
+    }
+    // Source rectangle in the original 1600×900 view, independent of
+    // the landmark's backing buffer and the current crop.
+    let (x, foot, width, height) = match terrain {
+      Terrain::Serengeti => (205., 712., 530., 330.),
+      Terrain::Provence => (880., 570., 245., 113.),
+      _ => return None,
+    };
+    let reach = 1. / (0.60 + alt.to_radians().tan());
+    Some(Self {
+      art, foot, height,
+      left: ((x - 1600. * view.left) * art.scale).round() as isize,
+      width: (width * art.scale).ceil() as usize,
+      dx: -hour.sin() * reach,
+      dy: 0.06 + 0.22 * reach,
+      strength: 0.54 * super::smooth(alt / 7.) * super::smooth(1. - cover / 0.88),
+      acacia: terrain == Terrain::Serengeti,
+    })
+  }
+
+  pub(super) fn paint(&self, line: &mut [u8], y: f64) {
+    let h = (y * 900. - self.foot) / self.dy;
+    if !(0. ..self.height).contains(&h) {
+      return;
+    }
+    // Inverse-project a narrow strip of the silhouette. Nearby heights
+    // soften gaps between branches without allocating another image.
+    let offset = (h * self.dx * self.art.scale).round() as isize;
+    let start = (self.left + offset).max(0) as usize;
+    let end = (self.left + offset + self.width as isize).clamp(0, (line.len() / 3) as isize) as usize;
+    if start >= end {
+      return;
+    }
+    let spread = 1. + h * 0.024;
+    let taps = [-spread, 0., spread].map(|dh| {
+      let level = (h + dh).max(0.);
+      let shift = (level * self.dx * self.art.scale).round() as isize;
+      let row = ((self.art.bottom - self.foot + level) * self.art.scale) as usize;
+      let begin = row * self.art.stride;
+      let pixels = self.art.pixels.get(begin..begin + self.art.stride).unwrap_or_default();
+      (self.art.left + shift, pixels)
+    });
+    for (i, rgb) in line[start * 3..end * 3].chunks_exact_mut(3).enumerate() {
+      let col = start + i;
+      let mut hits = 0;
+      for (origin, pixels) in taps {
+        let x = (col as isize - origin) as usize;
+        let Some(pair) = pixels.get(x / 2) else { continue };
+        let ink = (pair >> ((x & 1) * 4)) & 15;
+        // The acacia can share its drawing with grasses at the trunk.
+        if ink != 0 && (!self.acacia || matches!(ink, INK | PINE) || (h > 100. && ink == WOOD)) {
+          hits += 1;
+        }
+      }
+      if hits > 0 {
+        let shade = self.strength * hits as f64 / 3.;
+        for (channel, weight) in rgb.iter_mut().zip([1., 0.86, 0.57]) {
+          *channel = (*channel as f64 * (1. - weight * shade) + 0.5) as u8;
+        }
+      }
+    }
+  }
+}
+
 impl Shore {
   pub(super) fn new(
     terrain: Terrain,
@@ -386,6 +468,27 @@ mod tests {
       assert_eq!(s.sample(883 + x, 0.69), Some(s.palette[ink as usize]));
     }
   }
+  #[test]
+  fn tree_shadows_reverse_and_fade_without_moving_the_tree() {
+    for terrain in [Terrain::Serengeti, Terrain::Provence] {
+      let view = View::new(1600, 900, terrain);
+      let art = Shore::new(terrain, &view, 1600, [1.; 3], 1., 0., 0.).unwrap();
+      let cast = |hour, alt, cover| GroundShadow::new(terrain, &art, &view, hour, alt, cover);
+      assert!(cast(0., -1., 0.).is_none());
+      assert!(cast(0., 30., 0.88).is_none());
+      let east = cast(-1., 25., 0.).unwrap();
+      let west = cast(1., 25., 0.).unwrap();
+      assert!(east.dy > cast(0., 70., 0.).unwrap().dy);
+      assert!(east.strength > cast(-1., 25., 0.38).unwrap().strength);
+      let center = |shadow: &GroundShadow| {
+        let mut line = vec![255; 1600 * 3];
+        shadow.paint(&mut line, (shadow.foot + shadow.height * 0.63 * shadow.dy) / 900.);
+        line.iter().position(|&v| v < 255).unwrap()
+      };
+      assert!(center(&east) > center(&west));
+    }
+  }
+
   #[test]
   fn landmark_stays_on_the_same_bank_when_the_camera_widens() {
     for width in [1600, 3200] {

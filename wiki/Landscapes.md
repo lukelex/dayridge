@@ -76,6 +76,9 @@ In Geirangerfjord, Milford Sound, Hạ Long Bay and Moraine Lake, low sunlight
 casts longer shadows across the water. Look for ripples and reflections
 inside the shade, with brighter glints on the open water.
 
+Compare morning and evening in the Serengeti or Provence to see the
+acacia and cypress shadows switch sides. Cloud cover softens them.
+
 Weather is an input you supply. `moon` selects clear conditions; set the
 clock to nighttime to see moonlight. The renderer makes no forecast request.
 Effects vary by landscape. Output paths must end in `.png`; the parent

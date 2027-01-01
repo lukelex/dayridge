@@ -66,9 +66,11 @@ frame deadlines, palettes, ridge profiles and scanlines.
 | Idea | First experiment |
 | --- | --- |
 | Shadows between ridges | Give a prominent peak an explicit receiving slope across a valley. Check both light directions. |
-| Vegetation cluster shadows | Ground groups of trees with a shared footprint instead of projecting every leaf. |
 
 ## Implemented features
+
+The Serengeti acacia and the cypresses and buildings in Provence cast
+shadows from their painted silhouettes. Nearby samples soften branch gaps.
 
 In Geirangerfjord, Milford Sound, Hạ Long Bay and Moraine Lake, nearby
 ridges shade the water and suppress direct sun glints beneath cliffs.

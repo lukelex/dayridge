@@ -1596,6 +1596,9 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
     sunlight::lateral((moon.x - 0.5) / 0.31, moon.altitude, 0.32 * moonlight * smooth(-alt / 8.))
   };
   let shore_art = shore::Shore::new(terrain, &view, width, gain, daylight, side, season.winter);
+  let ground_shadow = shore_art.as_ref().and_then(|art| {
+    shore::GroundShadow::new(terrain, art, &view, hour, alt, cover)
+  });
   let mut relief = relief::Relief::new(terrain, &season, gain, horizon, side, gold * direct);
   if terrain == Terrain::Glacier {
     relief.ice_sun = (view.x(sun_x), clearance * direct * smooth((65. - alt) / 26.));
@@ -2312,6 +2315,9 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
         }
         let grain = grain(row, col, i, fuji.is_some() || pixels.is_some());
         out.copy_from_slice(&color.map(|channel| (channel + grain) as u8));
+      }
+      if let Some(shadow) = &ground_shadow {
+        shadow.paint(line, scene_y);
       }
     }
   };

@@ -88,7 +88,7 @@ combinations at all three resolutions:
 | Iguazú Falls | Rainbow after rain |
 | Golden Gate Bridge | Morning fog |
 | Bora Bora | Rain, increasing cloud cover |
-| Tuscany, Scottish Highlands, Provence, Serengeti, White Sands and Banaue | Morning shadows under broken clouds |
+| Tuscany, Scottish Highlands, Provence, Serengeti, White Sands and Banaue | Morning shadows under broken clouds, including tree shadows in Provence and the Serengeti |
 | Lofoten, Jökulsárlón and Kirkjufell | Active aurora in each scene |
 | Mount Bromo | Morning inversion |
 
