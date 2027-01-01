@@ -4,17 +4,19 @@
       <stop stop-color="#ffc68d"/><stop offset=".53" stop-color="#fff8d7"/><stop offset="1" stop-color="#ffdbb0"/>
     </linearGradient>
     <linearGradient id="granite" x2=".26" y2=".98">
-      <stop stop-color="#ffe6be"/><stop offset=".27" stop-color="#efb28c"/><stop offset=".65" stop-color="#b47e73"/>
-      <stop offset=".86" stop-color="#765764"/><stop offset="1" stop-color="#352e41"/>
+      <stop stop-color="#ffe9b2"/><stop offset=".27" stop-color="#ffd89c"/><stop offset=".28" stop-color="#ec9977"/>
+      <stop offset=".68" stop-color="#d57d65"/><stop offset=".69" stop-color="#895577"/><stop offset="1" stop-color="#372d54"/>
     </linearGradient>
     <linearGradient id="flute" x2=".96" y2=".18">
-      <stop stop-color="#ffdbad"/><stop offset=".44" stop-color="#df9e7c"/><stop offset=".78" stop-color="#95686a"/><stop offset="1" stop-color="#563f50"/>
+      <stop stop-color="#ffe0ad"/><stop offset=".37" stop-color="#ffc189"/><stop offset=".38" stop-color="#de8966"/>
+      <stop offset=".7" stop-color="#d97964"/><stop offset=".71" stop-color="#975668"/><stop offset="1" stop-color="#503655"/>
     </linearGradient>
     <linearGradient id="cleft" x2=".18" y2=".92">
       <stop stop-color="#c38771"/><stop offset=".58" stop-color="#714a55"/><stop offset="1" stop-color="#2a2032"/>
     </linearGradient>
     <linearGradient id="grove" x2=".1" y2="1">
-      <stop stop-color="#8ea72e"/><stop offset=".31" stop-color="#3c792a"/><stop offset=".7" stop-color="#085645"/><stop offset="1" stop-color="#052e39"/>
+      <stop stop-color="#b4d72f"/><stop offset=".31" stop-color="#86c72c"/><stop offset=".32" stop-color="#339739"/>
+      <stop offset=".67" stop-color="#208145"/><stop offset=".68" stop-color="#08614b"/><stop offset="1" stop-color="#062e40"/>
     </linearGradient>
     <path id="frond" d="M0 0C60 -57 162 -91 256 28L242 21L249 32L219 3L231 26L208 3L212 13L181 -10L198 18L172 -5L178 10L150 -13L163 14L137 -10L141 7L129 -17L127 3L106 -18L113 -1L93 -17L78 -15L87 -5L54 -11L65 -8Z"/>
     <g id="palm">

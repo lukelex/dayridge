@@ -25,7 +25,7 @@ impl Horizon {
   fn sweep(&mut self, top: f64, step: f64, fall: f64) -> f64 {
     let depth = top - self.height;
     let shadow = if depth > 0. {
-      smooth(depth / (0.025 + (0.21 * self.distance).min(0.085)))
+      smooth(depth / (0.012 + (0.14 * self.distance).min(0.065)))
     } else {
       self.height = top;
       self.distance = 0.;
@@ -71,12 +71,20 @@ impl Sunlight {
         let b = (y - right[k]).max((y - east[k]) / 3.);
         let shelter = a.min(b);
         if shelter > 0. {
-          column[k].contrast -= 0.13 * smooth(shelter * scale);
+          column[k].contrast -= 0.16 * smooth(shelter * scale * 1.4);
         }
         // The palette already includes air between the ridge and viewer.
         // Shadows only darken the fraction that comes from the surface.
         if column[k].contrast < 0. {
           column[k].contrast *= 1. - haze[k];
+        }
+      }
+      if let Some(&top) = self.crest.get(i) {
+        let west = self.crest[i.saturating_sub(far)];
+        let east = self.crest[(i + far).min(width - 1)];
+        let shelter = top - west.max(east);
+        if shelter > 0. {
+          column[5].contrast -= 0.14 * smooth(shelter * scale / 3.);
         }
       }
     }
@@ -101,8 +109,7 @@ impl Sunlight {
     let mut crest = vec![];
     if let Some(bytes) = art {
       crest.resize(width, 1.);
-      // The cached layer appends one alpha plane after the RGBA pixels.
-      let height = bytes.len() / (width * 5);
+      let height = bytes.len() / (width * 4);
       // Sample the broad silhouette, not individual leaves.
       for row in (0..height).step_by(4) {
         let y = view.y(row as f64 / height as f64);
@@ -188,7 +195,7 @@ impl Sunlight {
         let facing = (slope * side.signum()).clamp(-1., 1.);
         let shade = horizon.sweep(top(i), step, fall);
         faces[i][k] = Face {
-          contrast: daylight * (0.15 * facing * (1. - shade) - 0.26 * shade),
+          contrast: daylight * (0.22 * facing * (1. - shade) - 0.31 * shade),
           glow: twilight * (0.55 + 0.45 * facing) * (1. - 0.75 * shade),
         };
       }

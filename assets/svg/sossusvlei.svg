@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
   <defs>
     <linearGradient id="sand" x2=".07" y2="1">
-      <stop stop-color="#ffb337"/><stop offset=".54" stop-color="#ff6d1c"/><stop offset="1" stop-color="#bf3314"/>
+      <stop stop-color="#ffd95d"/><stop offset=".36" stop-color="#ff9e2b"/><stop offset=".37" stop-color="#ff7b24"/>
+      <stop offset=".81" stop-color="#f36320"/><stop offset=".82" stop-color="#e34e20"/><stop offset="1" stop-color="#c13628"/>
     </linearGradient>
     <linearGradient id="lee" x2=".29" y2="1">
-      <stop stop-color="#43102b"/><stop offset=".6" stop-color="#8d1e22"/><stop offset="1" stop-color="#cc4017"/>
+      <stop stop-color="#39163f"/><stop offset=".58" stop-color="#6d2043"/><stop offset=".59" stop-color="#a82d39"/><stop offset="1" stop-color="#d44122"/>
     </linearGradient>
     <linearGradient id="slip" x2=".95" y2=".3">
       <stop stop-color="#570e24"/><stop offset=".55" stop-color="#ad2b1c"/><stop offset="1" stop-color="#db4c1c"/>

@@ -158,7 +158,9 @@ impl Mist {
 impl Terrain {
   pub(super) fn water_tint(self, sky: Color, gain: Color, depth: f64) -> Color {
     let pigment = self.landscape().render.pigment;
-    mix(sky, lit(pigment, gain), 0.62 * depth)
+    let local = lit(super::cel::pigment(pigment), gain);
+    let aqua = lit([44., 181., 214.], gain);
+    mix(mix(sky, aqua, 0.63), local, 0.22 + 0.72 * depth)
   }
 
   pub(super) fn water_line(
@@ -179,7 +181,7 @@ impl Terrain {
         let shallows = mix(
           [0., 107., 139.],
           [91., 242., 217.],
-          smooth((y - 0.63) * 3.9 + 1.08 * (reef - 0.5)),
+          super::cel::bands((y - 0.63) * 3.9 + 1.08 * (reef - 0.5)),
         );
         mix(lake, lit(shallows, gain), reef_opacity)
       }
@@ -200,7 +202,7 @@ impl Terrain {
         mix(
           sea,
           lit([225., 243., 249.], gain),
-          foam * (0.52 + 0.48 * wave),
+          smooth((foam - 0.28) * 5.) * (0.76 + 0.24 * wave),
         )
       }
       super::Water::Channel => mix(
@@ -290,8 +292,9 @@ impl Curtain {
     if h <= -0.035 || h >= 0.29 {
       return c;
     }
-    let glow = smooth((h + 0.035) / 0.055) * smooth(1. - h / 0.29);
-    let hue = mix([63., 245., 167.], [137., 92., 236.], smooth(h / 0.22));
+    let hem = smooth((h + 0.009) * 112.) * smooth((0.036 - h) * 36.);
+    let glow = 0.76 * smooth((h + 0.035) / 0.055) * smooth(1. - h / 0.29) + 0.24 * hem;
+    let hue = mix([43., 255., 178.], [154., 93., 255.], smooth((h - 0.04) / 0.15));
     mix(c, hue, glow * self.strength)
   }
 }

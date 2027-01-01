@@ -23,8 +23,7 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   render: super::Render {
     climate: super::season::Climate::Rainforest,
     focus: 0.61,
-    sky_spans: true,
-    relief_samples: 560.,
+    relief_samples: 465.,
 
     landmark: Some(((923.0, 276.0, 94.0, 606.0), draw)),
     layers: [

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="900" viewBox="0 0 1600 900">
   <defs>
     <linearGradient id="rock" x2=".91" y2=".32">
-      <stop stop-color="#ddb580"/><stop offset=".21" stop-color="#ae8967"/>
-      <stop offset=".44" stop-color="#76685b"/><stop offset="1" stop-color="#243f4c"/>
+      <stop stop-color="#ffcb85"/><stop offset=".23" stop-color="#efa975"/><stop offset=".24" stop-color="#b0725a"/>
+      <stop offset=".46" stop-color="#9f685e"/><stop offset=".47" stop-color="#605472"/><stop offset="1" stop-color="#243b5a"/>
     </linearGradient>
     <linearGradient id="ravine" x2="0" y2="1">
       <stop stop-color="#465a58"/><stop offset=".46" stop-color="#3d6466"/><stop offset="1" stop-color="#afc7bc"/>
     </linearGradient>
     <linearGradient id="woods" x2=".3" y2="1">
-      <stop stop-color="#54703e"/><stop offset=".23" stop-color="#275340"/><stop offset="1" stop-color="#0b3039"/>
+      <stop stop-color="#78a744"/><stop offset=".21" stop-color="#448733"/><stop offset=".22" stop-color="#116657"/><stop offset="1" stop-color="#092b48"/>
     </linearGradient>
     <!-- Windswept pines rooted on narrow shelves. -->
     <path id="pine" d="M0 0l-3 -17 -11 -7 -9 2 -10 -3 3 -5 7 -1 3 -4 18 3 -3 5 -10 1 12 6 6 -12 -5 -5 -17 -1 4 -5 8 -1 6 -5 12 3 8 -2 9 7 -6 3 -19 1 3 5 -4 10 12 -6 5 -6 11 -2 12 5 -3 4 -17 1 -22 9Z"/>

@@ -9,7 +9,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   render: super::Render {
     climate: super::season::Climate::Bamboo,
     layers: [ROCK, ROCK, WOODS, WOODS, WOODS],
-    roughness: 0.0014,
     ..super::Render::DEFAULT
   },
   artwork: Some(include_bytes!("../../../../../assets/svg/arashiyama.svg")),

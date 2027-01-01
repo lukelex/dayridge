@@ -79,7 +79,7 @@ fn appearance(terrain: Terrain) -> Value {
   };
   json!({
     "source": terrain.landscape().id, "time": 1782000000000_i64 + hour * 3600000,
-    "latitude": 45, "longitude": 0, "weather": "sun", "seasonDate": season,
+    "latitude": 45, "longitude": 0, "seasonDate": season,
     "preview": true, "showPlace": "off"
   })
 }

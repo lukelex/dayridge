@@ -11,7 +11,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   render: super::Render {
     climate: super::season::Climate::Tropical,
     focus: 0.5,
-    sky_spans: true,
     moon_trail: (0.31, 0.87),
     pigment: [86., 104., 66.],
     landmark: Some(((289., 1022., 284., 576.), draw)),

@@ -10,7 +10,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   render: super::Render {
     climate: super::season::Climate::Alpine,
     focus: 0.61,
-    sky_spans: true,
 
     landmark: Some(((730.0, 494.0, 382.0, 585.0), draw)),
     layers: [

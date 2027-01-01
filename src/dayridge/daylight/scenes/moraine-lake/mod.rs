@@ -10,7 +10,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   render: super::Render {
     climate: super::season::Climate::Alpine,
     focus: 0.5,
-    sky_spans: true,
     // Broad snowfields and distant woods; keep the near pines at native resolution.
     relief_samples: 440.,
     pigment: [14., 151., 163.],

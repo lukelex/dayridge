@@ -77,7 +77,7 @@ places! {
   Lofoten => "Lofoten", "Norway", [COASTS, MOUNTAINS], true;
   Fuji => "Mount Fuji", "Japan", [MOUNTAINS, LAKES], true;
   Iceland => "Reynisfjara", "Iceland", [COASTS], false;
-  Lagoon => "Bora Bora", "French Polynesia", [COASTS, MOUNTAINS], false;
+  Lagoon => "Bora Bora", "French Polynesia", [COASTS, MOUNTAINS], true;
   Dolomites => "Dolomites", "Italy", [MOUNTAINS, FORESTS], false;
   Milford => "Milford Sound", "New Zealand", [MOUNTAINS, COASTS, LAKES], false;
   Highlands => "Scottish Highlands", "Scotland", [FORESTS, LAKES, MOUNTAINS], false, "Scottish Highlands";
@@ -101,7 +101,7 @@ places! {
   MontSaintMichel => "Mont-Saint-Michel", "France", [COASTS], false;
   Bagan => "Bagan", "Myanmar", [FORESTS], false;
   Santorini => "Oia", "Santorini, Greece", [COASTS], false;
-  HaLongBay => "Hạ Long Bay", "Vietnam", [COASTS], true;
+  HaLongBay => "Hạ Long Bay", "Vietnam", [COASTS, MOUNTAINS], false;
   MoraineLake => "Moraine Lake", "Canada", [LAKES, MOUNTAINS, FORESTS], false;
   Meteora => "Meteora", "Greece", [MOUNTAINS, FORESTS], false;
   Kyoto => "Higashiyama", "Kyoto, Japan", [FORESTS], false;

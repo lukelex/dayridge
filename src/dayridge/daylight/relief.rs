@@ -1,6 +1,6 @@
 //! Material and light on the five terrain profiles. A row samples either
 //! the landscape or its reflection; only the water displacement differs.
-use super::{mix, season::Season, smooth, texture_line, Color, Terrain};
+use super::{cel::{bands, pigment}, mix, season::Season, smooth, texture_line, Color, Terrain};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Material {
@@ -24,9 +24,9 @@ impl Material {
   // Preserve the location's base colors, including seasonal foliage.
   fn shadow(self, [r, g, b]: Color) -> Color {
     match self {
-      Forest | Grass | Lavender | Terrace => [0.92 * r, 0.97 * g, 1.05 * b],
-      Crag | Scree | CliffBase | Basalt => [0.94 * r, g, 1.08 * b],
-      Sandstone => [1.02 * r, 0.91 * g, 1.13 * b],
+      Forest | Grass | Lavender | Terrace => [0.82 * r, 0.96 * g, 1.29 * b],
+      Crag | Scree | CliffBase | Basalt => [0.84 * r, 0.95 * g, 1.26 * b],
+      Sandstone => [0.93 * r, 0.72 * g, 1.24 * b],
       Gypsum => [1.07 * r, 1.02 * g, 0.96 * b],
       Ice => [0.90 * r, 1.02 * g, 1.09 * b],
       Street => [r, g, b],
@@ -37,6 +37,30 @@ impl Material {
 pub(super) type Palette = (Material, Color, Color);
 pub(super) const ROCK: Palette = (Crag, [39., 54., 83.], [148., 156., 164.]);
 pub(super) const WOODS: Palette = (Forest, [12., 37., 49.], [71., 115., 86.]);
+
+// Split each cell along a diagonal. Linear planes give the strata corners
+// and tapered gullies, while neighbouring triangles share the same edge.
+fn facets(y: f64) -> impl FnMut(f64) -> f64 {
+  let iy = y as u32;
+  let dy = y - iy as f64;
+  let mut last = u32::MAX;
+  let mut cell = [0.; 4];
+  move |x| {
+    let ix = x as u32;
+    if last != ix {
+      last = ix;
+      let n = ix + 8192 * iy;
+      cell = [n, n + 1, n + 8192, n + 8193].map(super::noise);
+    }
+    let dx = x - ix as f64;
+    let [a, b, c, d] = cell;
+    if dx > dy {
+      a + dx * (b - a) + dy * (d - b)
+    } else {
+      a + dy * (c - a) + dx * (d - c)
+    }
+  }
+}
 
 struct Layer {
   kind: Material,
@@ -60,11 +84,11 @@ pub(super) fn scanline<'a>(
   view: &'a super::View,
   ridges: &'a [[f64; 5]],
   samples: f64,
-  mut paint: impl FnMut(f64, usize, f64, &[f64; 5]) -> Color + 'a,
+  mut paint: impl FnMut(usize, f64, usize, f64, &[f64; 5]) -> Color + 'a,
 ) -> impl FnMut(usize, usize, f64) -> Color + 'a {
   // Broad rock planes and foliage vary more slowly than the skyline.
   // Interpolate them along each contiguous face, retaining native-resolution
-  // silhouette edges, lighting, snow cover and landmark masks. On reflected
+  // silhouette edges, snow cover and landmark masks. On reflected
   // rows, sample the displaced material between the wave crests. The ridge
   // boundary and glint still follow the wave at every pixel.
   let width = ridges.len();
@@ -77,6 +101,7 @@ pub(super) fn scanline<'a>(
   move |col, k, surface| {
     let mut sample = |i: usize| {
       paint(
+        i,
         view.x(i as f64 / width as f64),
         k,
         surface,
@@ -106,15 +131,6 @@ impl Relief {
     super::sunlight::silver_snow(&mut self.snow, strength);
   }
 
-  pub(super) fn grade(&mut self, cover: f64) {
-    for layer in &mut self.layers {
-      layer.shade = super::clouds::grade(layer.shade, cover);
-      layer.light = super::clouds::grade(layer.light, cover);
-    }
-    self.sky = super::clouds::grade(self.sky, cover);
-    self.snow = self.snow.map(|c| super::clouds::grade(c, cover));
-  }
-
   pub(super) fn new(
     terrain: Terrain,
     season: &Season,
@@ -128,7 +144,7 @@ impl Relief {
     let layers = std::array::from_fn(|k| {
       let render = &terrain.landscape().render;
       let (kind, shade, light) = render.layers[k];
-      let haze = render.haze_by_layer[k];
+      let haze = render.haze_by_layer[k] * 0.82;
       let tint = |c, patch| {
         let c = lit(c);
         if matches!(kind, Forest | Grass) {
@@ -137,8 +153,18 @@ impl Relief {
           c
         }
       };
-      let shade = mix(kind.shadow(tint(shade, 0.18)), sky, haze);
-      let mut light = mix(tint(light, 0.88), sky, haze);
+      // Warm sun on the upper planes; cool skylight fills the hollows.
+      // Keep the seasonal tint inside the palette, ahead of exposure bands.
+      let shade = mix(kind.shadow(tint(pigment(shade), 0.18)), sky, haze);
+      let [r, g, b] = pigment(light);
+      let highlight = match kind {
+        Forest => [r * 1.18, g * 1.26, b * 0.94],
+        Grass | Terrace => [r * 1.07, g * 1.09, b * 0.93],
+        Crag | CliffBase | Sandstone | Scree => [r * 1.19, g * 1.12, b * 1.04],
+        Lavender => [r * 0.96, g * 1.12, b * 1.15],
+        _ => [r, g, b],
+      };
+      let mut light = mix(tint(highlight, 0.88), sky, haze);
       if kind == Crag {
         light = mix(light, [253., 142., 91.], gold * 0.63);
       }
@@ -146,7 +172,7 @@ impl Relief {
         kind,
         shade,
         light,
-        mist: [0.39, 0.32, 0.23, 0.14, 0.035][k],
+        mist: [0.30, 0.21, 0.14, 0.08, 0.025][k],
       }
     });
     let (summit, spread) = terrain.landscape().render.folds;
@@ -159,7 +185,7 @@ impl Relief {
       spread,
       snowline: terrain.snowline() + season.snow_shift,
       snow: [
-        lit(mix([133., 169., 222.], [158., 153., 214.], gold)),
+        lit(mix([102., 153., 236.], [158., 124., 201.], gold)),
         mix(lit([251., 250., 247.]), [255., 172., 116.], gold * 0.76),
       ],
     }
@@ -171,11 +197,11 @@ impl Relief {
 
   pub(super) fn row(&self, y: f64) -> impl FnMut(f64, usize, f64, &[f64; 5]) -> Color + '_ {
     let scale = 1. / (1. + self.spread * (y - 0.12)).max(0.52);
-    let mut folds = texture_line(y * 8.);
-    let mut facets = texture_line(y * 26.);
-    let mut flecks = texture_line(y * 181.);
-    let mut groves = texture_line(y * 34.);
-    let mut canopy = texture_line(y * 177.);
+    let mut folds = facets(y * 6.);
+    let mut facets = facets(y * 24.);
+    let mut flecks = texture_line(y * 87.);
+    let mut groves = texture_line(y * 21.);
+    let mut canopy = texture_line(y * 94.);
     move |x, k, v, heights| {
       let depth = (v - heights[k]).max(0.);
       let layer = &self.layers[k];
@@ -186,16 +212,21 @@ impl Relief {
         Street => super::kyoto::street(x, v, canopy(u * 150.)),
         Gypsum => super::white_sands::drift(x, k, depth, self.side),
         Sandstone => super::monument_valley::sandstone(x, v, depth, self.side, flecks(u * 219.)),
-        Forest | Grass => {
-          let wood = layer.kind == Forest;
-          let crown = canopy(u * if wood { 346. } else { 138. });
-          let mass = groves(u * if wood { 71. } else { 19. } + 0.29 * crown);
-          let sun = smooth((mass + 0.41 * crown - 0.51) * 2.9);
-          if wood {
-            0.16 + 0.23 * sun + 0.13 * crown - 0.14 * smooth(depth * 9.)
-          } else {
-            0.32 + 0.22 * mass + 0.13 * sun + 0.07 * crown
-          }
+        Forest => {
+          let crown = canopy(u * 194.);
+          let mass = groves(u * 49. + 0.36 * crown);
+          let rim = smooth(1. - depth * 26.);
+          let exposure = 0.52 * mass + 0.33 * crown + 0.24 * rim
+            - 0.12 * smooth(depth * 9.) + 0.24 * self.side * (crown - 0.5);
+          0.61 * bands(exposure) + 0.19 * exposure + 0.09 * rim
+        }
+        Grass => {
+          // Broad strips follow the crest. Narrow flecks break up only the
+          // transition into shade; keep the open fields quiet.
+          let slope = folds(u * 5. + k as f64);
+          let tufts = flecks(u * 24. + 0.11 * slope);
+          let sun = 0.58 + 0.34 * slope + 0.085 * tufts - 0.41 * smooth(depth * 5.);
+          0.12 + 0.46 * bands(sun + self.side * (slope - 0.5) * 0.4) + 0.39 * sun
         }
         Basalt => {
           let pos = u * 64. + 0.048 * facets(u * 74.);
@@ -221,7 +252,7 @@ impl Relief {
             - 0.19 * crack
             - 0.17 * smooth((v - 0.57) * 17.))
           .min(1.);
-          let color = mix(layer.shade, layer.light, light);
+          let color = mix(layer.shade, layer.light, 0.78 * bands(light) + 0.22 * light);
           let color = super::jokulsarlon::transmit(color, self.ice_sun, x, depth, lip, seam);
           return mix(color, self.sky, layer.mist * smooth(depth * 4.7));
         }
@@ -230,26 +261,25 @@ impl Relief {
           // the larger rock faces and collect snow below the main snowline.
           let radial = (x - self.summit) * scale;
           let axis = radial + 12. + k as f64 * 0.131;
-          let chip = flecks(axis * 390.) - 0.5;
-          let crack = facets(axis * 139. + chip * 0.29) - 0.5;
-          let face = folds(axis * 33. + 0.24 * crack + 0.08 * chip) - 0.5;
-          let exposure = 0.42 + face * 1.04 + crack * 0.35 + chip * 0.09;
+          let crack = facets(axis * 113. - y * 8.) - 0.5;
+          let face = folds(axis * 33. - y * 3.8 + 0.17 * crack) - 0.5;
+          let exposure = 0.46 + face * 1.15 + crack * 0.47;
           let facing = self.side * (radial * 1.57 + 0.64 * face);
           let value = exposure + facing;
-          let light =
-            0.12 + 0.48 * smooth(value) + 0.36 * smooth((value - 0.51) * 13.) + chip * 0.08;
-          let height = self.snowline - v + 0.19 * face + 0.136 * crack + 0.061 * chip;
+          let light = 0.11 + 0.38 * smooth((value - 0.28) * 48.)
+            + 0.42 * smooth((value - 0.63) * 56.);
+          let height = self.snowline - v + 0.16 * face + 0.118 * crack;
           if height > -0.01 && self.snowline > 0. {
             let rock = mix(layer.shade, layer.light, light);
             let snow = mix(self.snow[0], self.snow[1], light);
-            let cover = smooth(0.5 + height * 83.);
+            let cover = smooth(0.5 + height * 244.);
             let haze = layer.mist * smooth(depth * 4.7);
             return mix(mix(rock, self.sky, haze), snow, cover);
           }
           if layer.kind == Crag {
             light
           } else {
-            let scree = 0.31 + 0.42 * light + chip * 0.14;
+            let scree = 0.25 + 0.55 * light + crack * 0.03;
             // Only these slopes touch the wall behind them. Taper along
             // its foot and break up the edge with existing rock facets.
             if layer.kind == CliffBase && depth < 0.04 {
@@ -261,6 +291,11 @@ impl Relief {
             }
           }
         }
+      };
+      // Preserve the narrow seams in masonry, crops and wind ripples.
+      let light = match layer.kind {
+        Sandstone | Basalt | Terrace | Lavender | Street | Gypsum => 0.34 * light + 0.66 * bands(light),
+        _ => light,
       };
       let c = mix(layer.shade, layer.light, light);
       mix(c, self.sky, layer.mist * smooth(depth * 4.7))

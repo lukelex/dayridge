@@ -156,6 +156,10 @@ impl Shore {
       ],
     };
     draw(&mut s);
+    // Apply once to the indexed paints, including each scene's custom inks.
+    for ink in &mut s.palette[1..] {
+      *ink = super::cel::pigment(*ink);
+    }
     Some(s)
   }
 
@@ -187,43 +191,6 @@ impl Shore {
         s.rect(x + 21. * size * i as f64, 0., 3. * size, y, INK);
       }
       s.cabin(x, y, size);
-    }
-  }
-
-  pub(super) fn bungalows(s: &mut Self) {
-    for (x, r) in [
-      (9., 0.39),
-      (61., 0.48),
-      (130., 0.57),
-      (222., 0.71),
-      (336., 0.85),
-      (467., 1.),
-    ] {
-      s.rect(x, 10. * r, 81., 2., WOOD);
-      for n in 0..5 {
-        s.rect(x + (10. + 22. * n as f64) * r, 0., 3. * r, 14. * r, INK);
-      }
-      s.rect(x, 12. * r, 116. * r, 4. * r, WOOD);
-      s.rect(x + 17. * r, 16. * r, 68. * r, 19. * r, STRAW);
-      s.rect(x + 26. * r, 16. * r, 31. * r, 20. * r, INK);
-      s.poly(
-        &[
-          (x, 31. * r),
-          (x + 31. * r, 67. * r),
-          (x + 67. * r, 67. * r),
-          (x + 104. * r, 31. * r),
-        ],
-        WOOD,
-      );
-      s.poly(
-        &[
-          (x, 31. * r),
-          (x + 31. * r, 67. * r),
-          (x + 67. * r, 67. * r),
-          (x + 42. * r, 33. * r),
-        ],
-        STRAW,
-      );
     }
   }
 

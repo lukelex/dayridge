@@ -11,7 +11,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     climate: super::season::Climate::Tropical,
     focus: 0.39,
     haze_by_layer: [0.56, 0.45, 0.31, 0.16, 0.04],
-    sky_spans: true,
     landmark: Some(((192., 926., 322., 673.), draw)),
     layers: [
       (Grass, [104., 80., 106.], [192., 146., 112.]),

@@ -27,7 +27,7 @@ pub(super) fn surface(dx: f64, dy: f64, (sin, cos): (f64, f64)) -> f64 {
     smooth(1. - (r - 1.).abs()) - 0.7 * smooth(1. - r)
   };
   let rims = crater(-0.14, 0.68, 0.061) + crater(-0.34, -0.1, 0.054);
-  1.02 - 0.15 * maria + 0.038 * fine + 0.04 * rough + 0.075 * rims
+  1.02 - 0.17 * smooth((maria - 0.31) * 4.) + 0.09 * rims
 }
 
 // Only evaluated for actual stars. The unlit lunar limb also blocks starlight.
@@ -49,7 +49,7 @@ pub(super) fn glow(d: f64, halo: f64) -> f64 {
     return core;
   }
   // Squared disc radii: a defined inside edge and a softer outer falloff.
-  core + halo * smooth((d - 21.) / 7.) * smooth((54. - d) / 26.)
+  core + halo * smooth((d - 21.) / 3.) * smooth((54. - d) / 26.)
 }
 
 // Thin edges scatter light. The opaque centre of a cloud still hides the moon.

@@ -13,12 +13,13 @@ Dayridge — landscape rendering and Linux wallpapers
   dayridge previous | restore | status
   dayridge thumbnails FOLDER URL ...  (configured wallpaper folder, JSON lines)
 
-Run dayridge scenes for scene IDs such as chongqing, angkor-wat and petra.
+Run dayridge scenes for cel-shaded landscapes such as fuji and bora-bora.
 Use scenes --json for categories and featured scenes. Thumbnail filters
 intersect. Sizes: 160x90, 320x180 (default), 480x270, 640x360, 960x540.
 Scene thumbnail exits: 0 success, 1 all failed, 2 invalid request, 4 partial.
 Render writes a 1920x1080 PNG by default, replacing OUTPUT.png.
 It uses the current time and your time zone unless overridden.
+Omit --weather for the scene's clouds. Use sun or moon for a clear sky.
 Place: top-left, top-right, bottom-left, bottom-right (flag default), or off.
 Effects: cloud-shadow, occlusion, aurora, moon-halo, silver-snow.
 Repeat flags to override scene defaults for this render. Last flag wins.

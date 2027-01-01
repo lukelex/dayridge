@@ -90,7 +90,9 @@ struct Bed {
 }
 
 impl Scene {
-  pub(super) fn new(gain: Color, horizon: Color, side: f64, winter: f64) -> Self {
+  pub(super) fn new(
+    gain: Color, horizon: Color, side: f64, winter: f64, occlusion: bool, silver: f64,
+  ) -> Self {
     let lit = |c: Color| std::array::from_fn(|i| c[i] * gain[i]);
     // Reuse the same sequence of beds on each wall, compressed by distance.
     // The pale limestone cap gives way to vermilion ledges and dark schist.
@@ -108,9 +110,10 @@ impl Scene {
           342..=431 => ([171., 74., 49.], [55., 39., 69.]),
           _ => ([142., 62., 51.], [32., 31., 59.]),
         };
+        let recessed = matches!(y, 40..=44 | 107..=114 | 198..=208 | 342..=353);
         let exposure = match y {
           0..=14 | 72..=97 | 160..=177 | 304..=325 | 419..=425 => 0.15,
-          40..=44 | 107..=114 | 198..=208 | 342..=353 => -0.15,
+          _ if recessed => -0.15,
           480.. => -0.27,
           _ => -0.02,
         };
@@ -125,10 +128,15 @@ impl Scene {
           };
         let sun = mix(sun, [255., 244., 234.], dusting);
         let shade = mix(shade, [154., 173., 203.], dusting);
-        let band = 0.90 + 0.14 * noise(y / 7) + 0.065 * noise(y + 271);
+        // Only the recesses below projecting rock shelves lose skylight.
+        // The exposed snow above them catches the moon.
+        let skylight = if occlusion && recessed { 0.78 } else { 1. };
+        let band = skylight * (0.90 + 0.14 * noise(y / 7) + 0.065 * noise(y + 271));
+        let mut paint = [lit(shade), lit(sun)];
+        super::sunlight::silver_snow(&mut paint, silver * dusting);
         Bed {
-          shade: lit(shade).map(|v| v * band),
-          sun: lit(sun).map(|v| v * band),
+          shade: paint[0].map(|v| v * band),
+          sun: paint[1].map(|v| v * band),
           exposure,
         }
       })
@@ -264,7 +272,7 @@ impl Scene {
         0.53 + normal * direction + z * 0.005 + fold * 0.34 + fissure * 0.23 + chip * 0.11;
       let top = smooth(1. - depth * 85.);
       let light = light + bed.exposure - 0.27 * smooth((depth - 0.31) * 5.);
-      let light = smooth(light) * 0.68 + 0.32 * smooth((light - 0.46) * 8.);
+      let light = 0.81 * super::cel::bands(light) + 0.19 * smooth(light);
       let color = mix(bed.shade, bed.sun, light + top * (1. - light) * 0.58);
       mix(
         color,
@@ -423,8 +431,8 @@ mod tests {
 
   #[test]
   fn sunlight_switches_faces_of_chuar() {
-    let left = Scene::new([1.; 3], [220.; 3], -1., 0.);
-    let right = Scene::new([1.; 3], [220.; 3], 1., 0.);
+    let left = Scene::new([1.; 3], [220.; 3], -1., 0., false, 0.);
+    let right = Scene::new([1.; 3], [220.; 3], 1., 0., false, 0.);
     let red = |scene: &Scene, start: i32| {
       (start..start + 30)
         .map(|x| sample(scene, x as f64, 310.)[0])
@@ -437,15 +445,27 @@ mod tests {
 
   #[test]
   fn winter_coats_the_cap_and_leaves_the_lower_walls_bare() {
-    let dry = Scene::new([1.; 3], [220.; 3], 0., 0.);
-    let snow = Scene::new([1.; 3], [220.; 3], 0., 1.);
+    let dry = Scene::new([1.; 3], [220.; 3], 0., 0., false, 0.);
+    let snow = Scene::new([1.; 3], [220.; 3], 0., 1., false, 0.);
     assert!(snow.rock[4].shade[2] > dry.rock[4].shade[2]);
     assert_eq!(snow.rock[360].sun, dry.rock[360].sun);
   }
 
   #[test]
+  fn recessed_beds_and_snowy_caps_respond_to_different_light() {
+    let rock = |occlusion, silver| Scene::new([0.4; 3], [80.; 3], 0., 1., occlusion, silver).rock;
+    let base = rock(false, 0.);
+    let shade = rock(true, 0.);
+    let silver = rock(false, 1.);
+    assert!(shade[43].shade[0] < base[43].shade[0]);
+    assert_eq!(shade[4].sun, base[4].sun);
+    assert!(silver[4].sun[2] > base[4].sun[2]);
+    assert_eq!(silver[43].sun, base[43].sun);
+  }
+
+  #[test]
   fn river_passes_behind_the_butte() {
-    let scene = Scene::new([1.; 3], [220.; 3], 0., 0.);
+    let scene = Scene::new([1.; 3], [220.; 3], 0., 0., false, 0.);
     for (y, exposed) in [(595., true), (653., false), (742., true)] {
       let (x, _) = river(y);
       let [r, g, _] = sample(&scene, x, y);

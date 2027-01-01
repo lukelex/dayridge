@@ -1,4 +1,17 @@
-use super::relief::Material::*;
+use super::{
+  cel::{rgb, Light},
+  grain,
+  ink::Canvas,
+  mix, noise, render_rows, smooth, texture_line,
+};
+#[cfg(test)]
+use super::{season::Season, Terrain, View};
+
+mod island;
+mod sea;
+mod shore;
+
+const BANK: f64 = LANDSCAPE.shore * 900.;
 
 pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   id: "scene:bora-bora",
@@ -7,18 +20,8 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   snowline: 0.,
   ridges,
   render: super::Render {
-    landmark: Some(((877., 610., 91., 549.), super::shore::Shore::bungalows)),
     south: true,
     climate: super::season::Climate::Tropical,
-    layers: [
-      (Crag, [25., 59., 74.], [135., 158., 95.]),
-      (Forest, [9., 64., 64.], [99., 158., 85.]),
-      (Forest, [9., 64., 64.], [99., 158., 85.]),
-      (Forest, [9., 64., 64.], [99., 158., 85.]),
-      (Forest, [9., 64., 64.], [99., 158., 85.]),
-    ],
-    folds: (0.42, 0.72),
-    haze_by_layer: [0.13, 0.14, 0.09, 0.04, 0.01],
     moon_trail: (0.60, 1.12),
     pigment: [47., 204., 180.],
     water: super::Water::Reef(0.71),
@@ -54,8 +57,7 @@ fn dark_reef_crests_light_up() {
   assert_eq!(bloom(0.79, -18., 1.), 0.);
   assert_eq!(bloom(0.61, -18., 0.), 0.);
   assert_eq!(plankton(lake, 0.27, 0.68, 1., glow), lake);
-  assert!(plankton(lake, 0.27, 0.79, 0.9, glow)[2]
-    > plankton(lake, 0.27, 0.79, 0.2, glow)[2] + 100.);
+  assert!(plankton(lake, 0.27, 0.79, 0.9, glow)[2] > plankton(lake, 0.27, 0.79, 0.2, glow)[2] + 100.);
 }
 
 fn ridges(x: f64) -> [f64; 5] {
@@ -85,10 +87,90 @@ fn ridges(x: f64) -> [f64; 5] {
         ) + detail * 0.48
       }
       _ => {
-        0.65 + d * 0.041
-          - (0.345 - d * 0.032) * super::smooth(1. - (x - 0.43 - d * 0.033).abs() / 0.49)
+        0.65 + d * 0.041 - (0.345 - d * 0.032) * super::smooth(1. - (x - 0.43 - d * 0.033).abs() / 0.49)
           + detail * (0.78 - d * 0.14)
       }
     }
   })
+}
+
+pub(super) fn draw(p: &mut Canvas, light: &Light) {
+  island::draw(p, light);
+  shore::village(p, light);
+}
+
+pub(super) fn water(p: &mut Canvas, light: &Light, bank: usize, cx: f64, power: f64, alt: f64, drift: f64) {
+  sea::paint(p, light, bank, cx, power, alt, drift);
+  shore::canoe(p, light);
+  shore::garden(p, light);
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn noon() -> Light {
+    Light {
+      day: 1.,
+      gold: 0.,
+      moon: 0.,
+      side: 0.,
+      cover: 0.,
+      season: Season::new(Terrain::Lagoon, "").unwrap(),
+      occlusion: true,
+      silver: 0.,
+      settled: 0.,
+    }
+  }
+
+  #[test]
+  fn the_summit_notch_and_pilings_survive_the_thumbnail_crop() {
+    let l = noon();
+    for (w, h) in [(320, 180), (1600, 900), (1920, 540), (540, 960)] {
+      let view = View::new(w, h, Terrain::Lagoon);
+      let mut p = Canvas::new(&view, w as usize, h as usize);
+      p.record = true;
+      island::draw(&mut p, &l);
+      shore::village(&mut p, &l);
+      p.draw(p.height);
+      let y = |x: f64| {
+        let i = ((x - p.left) * p.scale) as usize;
+        p.top + p.skyline[i] as f64 / p.scale
+      };
+      assert!((132. ..155.).contains(&y(670.)));
+      assert!(y(814.) > y(932.) + 30.);
+      if w > h && w >= 1600 {
+        let row = ((BANK - p.top) * p.scale) as usize - 1;
+        let pixel = |x: f64| {
+          let col = ((x - p.left) * p.scale) as usize;
+          p.data[(row * p.width + col) * 3]
+        };
+        assert!(pixel(1480.) > 0);
+        assert_eq!(pixel(1490.), 0);
+      }
+    }
+  }
+
+  #[test]
+  fn pennant_projects_above_the_shore_without_entering_the_reflection() {
+    let view = View::new(1600, 900, Terrain::Lagoon);
+    let mut p = Canvas::new(&view, 1600, 900);
+    shore::canoe(&mut p, &noon());
+    p.draw(p.height);
+    assert!(p.data[(510 * 1600 + 384) * 3] > 200);
+    assert_eq!(p.skyline[384], p.height);
+  }
+
+  #[test]
+  fn opposing_faces_trade_the_warm_light() {
+    let mut l = noon();
+    l.gold = 0.85;
+    let rock = |l: &Light, normal| l.face(0x637886, normal)[0];
+    l.side = -0.85;
+    assert!(rock(&l, -1.) > rock(&l, 1.) + 40.);
+    l.side = 0.85;
+    assert!(rock(&l, -1.) + 40. < rock(&l, 1.));
+    l.side = 0.;
+    assert_eq!(rock(&l, 1.), rock(&l, -1.));
+  }
 }

@@ -67,7 +67,7 @@ subject alone. For example, Fuji also appears in a Lakes & waterfalls query.
 `--size` accepts `160x90`, `320x180` (default), `480x270`, `640x360` and
 `960x540` in physical pixels. Choose a size for the client's scale factor.
 Frames are painted directly at that size, one at a time in one process.
-They show clear daylight on June 21, 2026 at 45° N, 0° longitude, usually
+They show the default sky on June 21, 2026 at 45° N, 0° longitude, usually
 09:00 UTC. Individual scenes use hours from 08:00 to 15:00 to position
 the sun. Fuji uses spring blossoms and
 Algonquin uses autumn color. The renderer ignores local time, position,

@@ -166,7 +166,7 @@ fn cache_hits_corruption_and_regeneration_are_isolated_from_desktop_state() {
   assert!(!root.join("qs-daylight").exists());
   assert!(cli(home).env("TZ", "America/New_York").args(["render", "fuji", "reference.png",
     "--at", "2026-06-21T09:00:00Z", "--location", "45,0", "--size", "640x360",
-    "--weather", "sun", "--season", "2026-04-11", "--show-place", "off"]).status().unwrap().success());
+    "--season", "2026-04-11", "--show-place", "off"]).status().unwrap().success());
   assert!(original == fs::read(home.join("reference.png")).unwrap());
 }
 

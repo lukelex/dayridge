@@ -154,6 +154,7 @@ impl Shadow {
 
 pub(super) struct Scene {
   shadow: Shadow,
+  occlusion: bool,
   side: f64,
   horizon: Color,
   mountains: [Color; 2],
@@ -168,8 +169,13 @@ pub(super) struct Scene {
 }
 
 impl Scene {
-  pub(super) fn new(season: &Season, gain: Color, horizon: Color, side: f64, shadow: Shadow) -> Self {
-    let lit = |c: Color| std::array::from_fn(|i| c[i] * gain[i]);
+  pub(super) fn new(
+    season: &Season, gain: Color, horizon: Color, side: f64, shadow: Shadow, occlusion: bool,
+  ) -> Self {
+    let lit = |c: Color| {
+      let ink = super::cel::pigment(c);
+      std::array::from_fn(|i| ink[i] * gain[i])
+    };
     let crop = |shade, sun, amount| {
       [
         season.foliage(lit(shade), amount, 0.21, gain),
@@ -184,6 +190,7 @@ impl Scene {
     }
     Self {
       shadow,
+      occlusion,
       side,
       horizon,
       mountains: [
@@ -383,7 +390,7 @@ impl Scene {
             let c = mix(
               self.cypress[0],
               self.cypress[1],
-              smooth(light) * (0.52 + 0.48 * leaf),
+              super::cel::bands(light) * (0.80 + 0.20 * leaf),
             );
             if y < crest(x) || dx.abs() < (0.14 + t * 3.4).min(0.88) + 0.18 * leaf {
               return if t < 0.046 { self.cypress[0] } else { c };
@@ -467,7 +474,8 @@ impl Scene {
           (field, bank, face, 0.78 - d / 254., d)
         }
       };
-      let light = smooth(roll + self.side * face.clamp(-1., 1.) * 0.43);
+      let slope = roll + self.side * face.clamp(-1., 1.) * 0.43;
+      let light = 0.81 * super::cel::bands(slope) + 0.19 * smooth(slope);
       let [shade, sun] = self.fields[field];
       let mut c = mix(shade, sun, light);
       if field == 1 || field == 3 {
@@ -487,16 +495,22 @@ impl Scene {
           }
         }
       }
+      let hedge_scale = [0., 0., 0.45, 0.78, 1.27][k];
       if k == 3 && y >= 485. && (x - lane).abs() < radius * 1.15 {
         let edge = ((x - lane) / radius).abs() + 0.11 * (stones(x * 0.44) - 0.5);
         let track = 0.17 * smooth(1. - (edge - 0.57).abs() * 4.);
         let chalk = mix(self.gravel[0], self.gravel[1], 0.41 + 0.42 * light + track);
         c = mix(chalk, c, smooth((edge - 0.88) * 6.));
-      } else if let Some(bush) = hedge(x, bank, [0., 0., 0.45, 0.78, 1.27][k], light) {
+      } else if let Some(bush) = hedge(x, bank, hedge_scale, light) {
         if k == 3 {
           return bush;
         }
         c = bush;
+      } else if self.occlusion && (0. ..15. * hedge_scale).contains(&bank) {
+        // The field immediately below the hedgerow sees less sky. Leave
+        // the break where the lane crosses the hedge open to the light.
+        let shade = 0.24 * smooth(1. - bank / (15. * hedge_scale));
+        c = c.map(|v| v * (1. - shade));
       }
       if k == 2 {
         // Measure downhill from the curved hedge at the grove's feet.
@@ -535,7 +549,22 @@ mod tests {
 
   fn scene(date: &str, side: f64) -> Scene {
     let season = Season::new(super::super::Terrain::Tuscany, date).unwrap();
-    Scene::new(&season, [1.; 3], [220.; 3], side, Shadow::new(side, 30., 1.))
+    Scene::new(&season, [1.; 3], [220.; 3], side, Shadow::new(side, 30., 1.), false)
+  }
+
+  #[test]
+  fn the_hedge_shelters_only_the_ground_at_its_foot() {
+    let mut fields = scene("", 0.);
+    let x = 225. / 1600.;
+    let sample = |scene: &Scene, y: f64| {
+      let y = y / 900.;
+      scene.row(y)(x, 3, y - ridges(x)[3])
+    };
+    let foot = sample(&fields, 686.);
+    let field = sample(&fields, 702.);
+    fields.occlusion = true;
+    assert!(sample(&fields, 686.)[1] < foot[1]);
+    assert_eq!(sample(&fields, 702.), field);
   }
 
   #[test]

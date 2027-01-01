@@ -13,7 +13,12 @@ Follow `dayridge render fuji evening.png` through the code:
    has its own geometry. [Zhangjiajie](../assets/svg/zhangjiajie.svg)
    uses embedded SVG paths for its sandstone pillars and pines. The executable
    includes resvg to rasterize these paths offline.
-4. `paint_frame` shades the sky, land and water in bands. It writes a
+4. `paint_frame` draws the [sky and clouds](../src/dayridge/daylight/cel.rs)
+   first. Terrain materials use bands of light and shade. Fuji and Bora Bora
+   use [vector paths](../src/dayridge/daylight/ink.rs) for their silhouettes.
+   Lakes sample the finished shoreline before the renderer adds nearby
+   rain and snow.
+5. `publish` writes a
    temporary PNG beside the destination and publishes the completed frame
    with a rename. No display query or wallpaper setter is needed for export.
 

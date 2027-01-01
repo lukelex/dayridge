@@ -10,7 +10,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     south: true,
     climate: super::season::Climate::Desert,
     layers: [(Grass, [134., 54., 40.], [226., 134., 71.]); 5],
-    roughness: 0.0014,
     focus: 0.32,
     artwork: super::Artwork::Dunes,
     ..super::Render::DEFAULT

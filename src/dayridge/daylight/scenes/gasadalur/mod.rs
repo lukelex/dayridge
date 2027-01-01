@@ -10,14 +10,13 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   render: super::Render {
     climate: super::season::Climate::Heath,
     focus: 0.67,
-    sky_spans: true,
     pigment: [23., 68., 93.],
     moon_trail: (0.58, 1.13),
     landmark: Some(((738.0, 517.0, 301.0, 684.0), draw)),
     layers: [
       (Crag, [53., 68., 102.], [172., 170., 171.]),
       (Crag, [49., 66., 87.], [127., 133., 113.]),
-      (Grass, [40., 73., 67.], [147., 171., 65.]),
+      (Grass, [23., 64., 53.], [152., 187., 73.]),
       (Crag, [25., 39., 54.], [104., 89., 73.]),
       (Crag, [24., 35., 48.], [80., 72., 62.]),
     ],
@@ -103,20 +102,44 @@ fn ridges(x: f64) -> [f64; 5] {
   std::array::from_fn(|k| heights[k] + super::terrain::detail(x, k, (2. * x - 1.).abs()) * 0.22)
 }
 
+const CABINS: [(f64, f64, f64); 6] = [
+  (28., 252., 0.38),
+  (83., 251., 0.53),
+  (147., 247., 0.41),
+  (208., 236., 0.58),
+  (313., 230., 0.43),
+  (418., 245., 0.56),
+];
+
+// The village is on a sloping shelf. Keep both ends of each foundation
+// below the grass crest, even where the pasture dips toward the stream.
+fn foundation(x: f64, y: f64, r: f64) -> f64 {
+  let pasture = (0..=8)
+    .map(|i| ridges((738. + x + 11. * r * i as f64) / 1600.)[2])
+    .fold(0., f64::max);
+  y.min(684. - 900. * pasture - 6.)
+}
+
+#[test]
+fn cabins_stand_on_grass_above_the_cliff() {
+  for (x, y, r) in CABINS {
+    let floor = (684. - foundation(x, y, r)) / 900.;
+    for i in 0..=44 {
+      let profile = ridges((738. + x + 2. * r * i as f64) / 1600.);
+      assert!(profile[2] < floor && floor < profile[3], "cabin at {x}");
+    }
+  }
+}
+
 // Múlafossur drops from the pasture into the Atlantic.
 fn draw(s: &mut Shore) {
   s.tint(RED, [193., 90., 64.], 0.);
   s.tint(RUST, [136., 66., 52.], 0.);
   s.tint(WHITE, [222., 238., 231.], 0.);
   s.tint(SLATE, [123., 165., 176.], 0.);
-  for (x, y, r) in [
-    (28., 252., 0.38),
-    (83., 251., 0.53),
-    (147., 247., 0.41),
-    (208., 236., 0.58),
-    (313., 230., 0.43),
-    (418., 245., 0.56),
-  ] {
+  for (x, y, r) in CABINS {
+    let y = foundation(x, y, r);
+    s.poly(&[(x, y), (x + 81. * r, y), (x + 95. * r, y - 4.), (x - 4., y - 2.)], PINE);
     s.cabin(x, y, r);
   }
   s.poly(

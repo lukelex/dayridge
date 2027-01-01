@@ -11,6 +11,12 @@ Look at the horizon, the mountain faces and their reflections. The scene
 selects the geography. The coordinates select the light. You can watch a
 Norwegian village follow the daylight hours of your own city.
 
+The built-in scenes use cel shading. Look for the sharp breaks between
+sunlit rock and shadow, and the short strokes of light across the water.
+The default sky includes clouds shaped for the landscape. Add `--weather sun`
+or `--weather moon` for an open sky, or `--weather cloud-sun` for broken
+cloud and softer light. Your own photos keep their original style.
+
 ## Override individual effects
 
 ```sh

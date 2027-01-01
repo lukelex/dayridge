@@ -31,7 +31,7 @@ impl Shadow {
   }
 
   pub(super) fn row(&self, y: f64, span: f64, width: usize) -> impl FnMut(usize) -> f64 {
-    // Project the sky's broad veil and a little of its finer billow noise.
+    // Project the broad veil and billows into two distinct pools of shade.
     // Sample short spans lazily so sky and occluded rows cost no noise calls.
     let v = (1. - y) * 0.56;
     let mut veil = texture_line(v * 11.);
@@ -43,7 +43,7 @@ impl Shadow {
     let mut sample = move |col: usize| {
       let u = (col as f64 * dx + offset).abs();
       let density = 0.83 * veil(u * 5.) + 0.17 * billows(u * 20.);
-      strength * smooth((density - 0.31) / 0.43)
+      strength * (0.64 * smooth((density - 0.38) * 13.) + 0.36 * smooth((density - 0.59) * 16.))
     };
     let mut end = 0;
     let mut right = 0.;

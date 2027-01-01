@@ -25,7 +25,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     south: true,
     climate: super::season::Climate::Tropical,
     layers: [(Forest, [9., 64., 64.], [99., 158., 85.]); 5],
-    roughness: 0.012,
     artwork: super::Artwork::Falls,
     ..super::Render::DEFAULT
   },

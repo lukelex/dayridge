@@ -4,7 +4,9 @@
 
 ![Dawn over Sossusvlei, noon in Tuscany, evening on Mount Fuji and moonlight over Lofoten](assets/landscapes.jpg)
 
-Dayridge draws 52 landscapes using the position of the sun and moon.
+Dayridge draws 52 cel-shaded landscapes using the position of the sun and moon.
+Watch sunlight move across the faces of Mount Fuji or catch the whitecaps
+in Bora Bora's lagoon. Each scene has its own cloud formations.
 Pick a scene, set the weather and save a PNG at your screen's resolution.
 Try `--weather cloud-sun` in Tuscany during daylight for patches of shade
 across the fields, or `--weather sun` in Geirangerfjord for morning
@@ -38,9 +40,10 @@ chmod +x dayridge-linux-x86_64
   --at 2026-06-21T18:00:00Z --location 45,0 --season 2026-04-11 --weather sun
 ```
 
-Open `fuji.png` in your image viewer. You should see the cherry blossoms
-and low sun below. The command replaces an existing `fuji.png` and leaves
-your desktop alone.
+Open `fuji.png` in your image viewer. The command replaces an existing
+`fuji.png` and leaves your desktop alone. The preview below shows the same
+scene and lighting with the cel shading in this checkout. The v0.3.0
+download uses the earlier artwork.
 
 ![Cherry blossoms above a lake, with a low sun beside Mount Fuji](assets/fuji.jpg)
 

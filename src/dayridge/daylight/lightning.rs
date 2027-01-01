@@ -45,6 +45,26 @@ impl Storm {
     })
   }
 
+  pub(super) fn draw(&self, canvas: &mut super::ink::Canvas, view: &View, bottom: usize) {
+    let stride = canvas.width * 3;
+    let height = canvas.height as f64;
+    let left = ((self.center - self.scale * 0.22) as usize).min(canvas.width);
+    let right = ((self.center + self.scale * 0.22).ceil() as usize).min(canvas.width);
+    super::render_rows(&mut canvas.data[..stride * bottom], stride, |start, strip| {
+      for (i, line) in strip.chunks_exact_mut(stride).enumerate() {
+        let y = view.y((start + i) as f64 / height);
+        if !(-0.16..0.61).contains(&y) {
+          continue;
+        }
+        let bolt = self.row(y, false);
+        for (x, pixel) in line[3 * left..3 * right].chunks_exact_mut(3).enumerate() {
+          let c = std::array::from_fn(|k| pixel[k] as f64);
+          pixel.copy_from_slice(&bolt(c, left + x).map(|v| (v + 0.5) as u8));
+        }
+      }
+    });
+  }
+
   pub(super) fn row(&self, y: f64, water: bool) -> impl Fn(Color, usize) -> Color {
     let center = self.center;
     let scale = self.scale;

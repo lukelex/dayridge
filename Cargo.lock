@@ -142,6 +142,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "simd-adler32",
+ "svgtypes",
  "tempfile",
  "x11rb",
 ]

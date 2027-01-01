@@ -12,7 +12,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     climate: super::season::Climate::Alpine,
     mist: super::terrain::Mist::Low,
     focus: 0.41,
-    sky_spans: true,
     landmark: Some(((335., 636., 344., 581.), draw)),
     layers: [
       (Crag, [75., 96., 120.], [161., 169., 175.]),
