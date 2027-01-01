@@ -1,5 +1,8 @@
 # Landscape gallery
 
+For new scenes and revisions, follow the [scene realism review](../../AGENTS.md#review-each-scene-for-realism)
+and [visual comparison checklist](../../AGENTS.md#verify-before-handing-off).
+
 Start with [Alpine Lake](alpine-lake/mod.rs) for a new procedural scene.
 Define `LANDSCAPE` in the scene module and append its entry to `landscapes!`
 in the [renderer](../../daylight.rs) to preserve existing gallery slots.
