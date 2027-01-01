@@ -7,7 +7,8 @@
 Dayridge draws 52 landscapes using the position of the sun and moon.
 Pick a scene, set the weather and save a PNG at your screen's resolution.
 Try `--weather cloud-sun` in Tuscany during daylight for patches of shade
-across the fields.
+across the fields, or `--weather sun` in Geirangerfjord for morning
+shadows on the water.
 Override individual [scene defaults](effects/scenes.json) with `--enable-effect NAME` or
 `--disable-effect NAME`. [Combine effects in one render](wiki/Landscapes.md).
 You can also set wallpapers from your own photos, shuffle a collection or

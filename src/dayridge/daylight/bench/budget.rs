@@ -104,8 +104,12 @@ fn weather_cases(source: &str) -> Vec<(&'static str, serde_json::Value, &'static
     "scene:golden-gate" => add("fog", -4, "cloud-fog", 12, ""),
     "scene:iguazu" => add("rainbow", -6, "sun", 21, "cloud-rain"),
     "scene:milford" => {
+      add("water-shadow", -4, "sun", 15, "");
       add("mist", -4, "sun", 7, "cloud-fog");
       add("rainbow", -6, "sun", 15, "cloud-rain");
+    }
+    "scene:geiranger" | "scene:ha-long-bay" | "scene:moraine-lake" => {
+      add("water-shadow", -4, "sun", 15, "");
     }
     "scene:bora-bora" => {
       add("rain", 0, "cloud-rain", 26, "");
@@ -150,6 +154,11 @@ fn weather_cases_activate_the_expected_effects() {
       let cover = clouds::load(&r, &dir).unwrap();
       let direct = 1. - cover;
       let active = match name {
+        "water-shadow" => {
+          let ridges: Vec<_> = (0..160).map(|i| terrain.ridges(i as f64 / 160.)).collect();
+          super::super::water_shade(terrain, &ridges, 1., alt, hour, cover)
+            .iter().any(|&reach| reach > 0.055)
+        }
         "cloud-shadow" => clouds::Shadow::new(terrain, cover, alt, hour, 0.).is_some(),
         "fog" => weather.fog > 0.,
         "rain" => weather.rain > 0.,
@@ -177,7 +186,7 @@ fn weather_cases_activate_the_expected_effects() {
       count += 1;
     }
   }
-  assert_eq!(count, 22);
+  assert_eq!(count, 26);
 }
 
 // Read only at replay boundaries. This includes the display and every other

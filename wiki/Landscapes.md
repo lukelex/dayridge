@@ -72,6 +72,10 @@ Use `--weather cloud-sun` in daylight to see patches of cloud shadow over
 Tuscany, the Scottish Highlands, Provence, the Serengeti, White Sands and
 Banaue. The shadows fade near sunset and under fully overcast skies.
 
+In Geirangerfjord, Milford Sound, Hạ Long Bay and Moraine Lake, low sunlight
+casts longer shadows across the water. Look for ripples and reflections
+inside the shade, with brighter glints on the open water.
+
 Weather is an input you supply. `moon` selects clear conditions; set the
 clock to nighttime to see moonlight. The renderer makes no forecast request.
 Effects vary by landscape. Output paths must end in `.png`; the parent

@@ -65,11 +65,13 @@ frame deadlines, palettes, ridge profiles and scanlines.
 
 | Idea | First experiment |
 | --- | --- |
-| Water shadowing | Suppress direct glints beneath cliffs in Geiranger while retaining reflected terrain. |
 | Shadows between ridges | Give a prominent peak an explicit receiving slope across a valley. Check both light directions. |
 | Vegetation cluster shadows | Ground groups of trees with a shared footprint instead of projecting every leaf. |
 
 ## Implemented features
+
+In Geirangerfjord, Milford Sound, Hạ Long Bay and Moraine Lake, nearby
+ridges shade the water and suppress direct sun glints beneath cliffs.
 
 Broken clouds shade the ground in Tuscany, the Scottish Highlands, Provence,
 the Serengeti, White Sands and Banaue. Sun position and ambient cloud drift

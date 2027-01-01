@@ -952,6 +952,37 @@ fn mirror_line(
   }
 }
 
+// Project the nearest banks onto the water in scene coordinates. Sweep
+// away from the sun so a tall headland also shelters adjacent columns.
+fn water_shade(
+  terrain: Terrain,
+  ridges: &[[f64; 5]],
+  span: f64,
+  alt: f64,
+  hour: f64,
+  cover: f64,
+) -> Vec<f64> {
+  if !matches!(terrain, Terrain::Fjord | Terrain::Milford | Terrain::HaLongBay | Terrain::MoraineLake)
+    || alt <= 0. || cover >= 0.88
+  {
+    return vec![];
+  }
+  let shore = terrain.shore();
+  let reach = 0.92 / (0.68 + alt.to_radians().tan());
+  let side = hour.sin();
+  let drop = span / ridges.len() as f64 / (0.04 + side.abs() * 0.85);
+  let mut extent = vec![0.; ridges.len()];
+  let mut shadow = 0_f64;
+  for i in 0..ridges.len() {
+    let col = if side > 0. { ridges.len() - 1 - i } else { i };
+    let [_, _, back, middle, front] = ridges[col];
+    let height = ((shore - back) * 0.36).max((shore - middle) * 0.85).max(shore - front);
+    shadow = (shadow - drop).max(height * reach).max(0.);
+    extent[col] = shadow;
+  }
+  extent
+}
+
 fn glint(base: Color, light: Color, dx: f64, wave: f64, intensity: f64, scale: f64) -> Color {
   if intensity == 0. {
     return base;
@@ -1450,6 +1481,8 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   );
   let gain = mix(gain, [1.04, 0.81, 0.66], gold);
   let shore = terrain.shore();
+  let shelter = water_shade(terrain, &ridges, view.span, alt, hour, cover);
+  let shade_strength = smooth(alt / 8.) * smooth(1. - cover / 0.88);
   let moonlight = lunar * night;
   let moonbow = if falls {
     iguazu::moonbow(moon.altitude, moonlight)
@@ -1799,6 +1832,18 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
       let mut season_line = season.water_line(scene_y, gain);
       let mut lake_color = |c, col, x, wave: f64| {
         let mut lake = mix(c, tint, opacity);
+        let mut intensity = intensity;
+        if let Some(&reach) = shelter.get(col) {
+          // Break the outer edge with the same crests as the reflection.
+          let distance = scene_y - shore + (wave - 0.5) * 0.018;
+          let shade = shade_strength * smooth((reach - distance) / 0.075);
+          // Keep blue skylight in the shadow and warm the exposed channel.
+          let sun = (shade_strength - shade) * edge;
+          lake[0] *= 1. + 0.13 * sun - 0.42 * shade;
+          lake[1] *= 1. + 0.10 * sun - 0.35 * shade;
+          lake[2] *= 1. + 0.04 * sun - 0.23 * shade;
+          intensity *= 1. - shade;
+        }
         if !surface_moon {
           lake = glint(
             lake,
@@ -2353,6 +2398,21 @@ mod tests {
         assert_eq!(ice(lake, x), winter.water_line(y, gain)(lake, x));
       }
     }
+  }
+
+  #[test]
+  fn water_shade_follows_the_sun_and_shortens_at_noon() {
+    let mut ridges = [[1.; 5]; 101];
+    ridges[50][4] = 0.32;
+    let cast = |alt, hour, cover| water_shade(Terrain::Fjord, &ridges, 1., alt, hour, cover);
+    let morning = cast(20., -1., 0.);
+    let evening = cast(20., 1., 0.);
+    assert!(morning[55] > 0. && morning[45] == 0.);
+    assert_eq!(morning[55], evening[45]);
+    assert!(morning[50] > cast(65., 0., 0.)[50]);
+    assert!(cast(-1., 0., 0.).is_empty());
+    assert!(cast(30., 0., 0.88).is_empty());
+    assert!(water_shade(Terrain::Fuji, &ridges, 1., 30., 0., 0.).is_empty());
   }
 
   #[test]
