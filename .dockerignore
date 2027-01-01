@@ -1,0 +1,10 @@
+**
+!Cargo.toml
+!Cargo.lock
+!build.rs
+!src/
+!effects/
+!assets/svg/
+!assets/places/
+!tests/
+!scripts/

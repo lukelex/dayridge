@@ -56,6 +56,8 @@ dayridge render lofoten islands.png --size 2560x1440
 ```
 
 Prefer Cargo or need system packages? See [Installation](wiki/Installation.md).
+You can also [render offline with Docker](wiki/Installation.md#docker).
+Library users can keep using Cargo directly.
 
 ## Browse built-in landscapes
 

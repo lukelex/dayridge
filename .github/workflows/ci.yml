@@ -23,29 +23,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install rendering dependencies
+      - name: Build, test and verify release artifacts
         run: |
-          sudo apt-get update
-          sudo apt-get install -y pkg-config libglib2.0-dev libgdk-pixbuf-2.0-dev
-      - name: Test the library and CLI on the minimum Rust version
+          docker build --target check -t dayridge-check .
+          docker run --rm dayridge-check
+      - name: Render offline in the runtime image
         run: |
-          rustup toolchain install 1.81.0 --profile minimal
-          cargo +1.81.0 test --locked
-      - name: Build and smoke-test the release executable
-        run: |
-          cargo build --locked --release
-          target/release/dayridge render fuji "$RUNNER_TEMP/fuji.png" \
+          docker build -t dayridge .
+          output=$(mktemp -d)
+          docker run --rm --network none -v "$output:/output" dayridge render fuji fuji.png \
             --at 2026-06-21T18:00:00Z --location 45,0 --season 2026-04-11 --weather sun
-          test -s "$RUNNER_TEMP/fuji.png"
-      - name: Verify standalone and dotpkg release artifacts
-        run: |
-          tag=v$(target/release/dayridge --version | cut -d' ' -f2)
-          bash scripts/package-release target/release/dayridge "$tag"
-          cd dist
-          sha256sum -c SHA256SUMS
-          tar -xzf "dayridge-$tag-linux-x86_64.tar.gz"
-          cmp dayridge/dayridge dayridge-linux-x86_64
-          dayridge/dayridge --version
+          test -s "$output/fuji.png"
 
   benchmark:
     name: Daylight performance budget
@@ -65,13 +53,9 @@ jobs:
           fetch-depth: 0
           path: historical-dotfiles
           persist-credentials: false
-      - name: Install dependencies for both renderers
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y pkg-config libgtk-4-dev librsvg2-common libdbus-1-dev \
-            libcurl4-openssl-dev libpulse-dev libudev-dev libsqlite3-dev \
-            libunistring-dev libplist-dev
       - name: Compare against the fixed reference and previous commit
-        env:
-          DAYRIDGE_DOTFILES: ${{ github.workspace }}/historical-dotfiles
-        run: cargo test --locked --lib daylight_budget -- --ignored --nocapture
+        run: |
+          docker build --target benchmark -t dayridge-benchmark .
+          mkdir -p target
+          docker run --rm -e GITHUB_ACTIONS -v "$PWD:/dayridge:ro" -v /dayridge/target \
+            -v "$PWD/historical-dotfiles:/dotfiles:ro" dayridge-benchmark

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cargo +1.81.0 test --locked
+
+tag=v$(target/release/dayridge --version | cut -d' ' -f2)
+bash scripts/package-release target/release/dayridge "$tag"
+cd dist
+sha256sum -c SHA256SUMS
+tar -xzf "dayridge-$tag-linux-x86_64.tar.gz"
+cmp dayridge/dayridge dayridge-linux-x86_64
+dayridge/dayridge --version

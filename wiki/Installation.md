@@ -11,6 +11,40 @@ On Debian or Ubuntu, `libgdk-pixbuf-2.0-0` pulls in GLib. Current builds embed
 resvg and the SVG artwork. The v0.1.0 binary also needs an SVG
 loader (`librsvg` on Arch or `librsvg2-common` on Debian and Ubuntu).
 
+## Docker
+
+From the repository root, build once with network access. The resulting
+CLI can render offline into a dedicated output directory:
+
+```sh
+docker build -t dayridge .
+mkdir -p output
+docker run --rm --network none -v "$PWD/output:/output" dayridge render fuji fuji.png
+```
+
+On rootful Docker, add `--user "$(id -u):$(id -g)"` before the image name
+to own the PNG. Use the native CLI for live wallpaper changes. Docker is
+optional for Rust library users and native builds.
+
+The check image shares the runtime image’s release build. Run Rust 1.81
+tests and verify the x86-64 packages in a disposable container:
+
+```sh
+docker build --target check -t dayridge-check .
+docker run --rm dayridge-check
+```
+
+For the optional performance check, use an idle machine with both full
+Git histories. Mount the entire checkout so Git can select the previous
+revision. The anonymous volume keeps Cargo output off the host checkout.
+
+```sh
+docker build --target benchmark -t dayridge-benchmark .
+mkdir -p target
+docker run --rm -v "$PWD:/dayridge:ro" -v /dayridge/target \
+  -v "$HOME/dotfiles:/dotfiles:ro" dayridge-benchmark
+```
+
 ## Release binary
 
 Download `dayridge-linux-x86_64` and `SHA256SUMS` from the
