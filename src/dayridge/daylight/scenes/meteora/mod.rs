@@ -19,18 +19,57 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     climate: super::season::Climate::Heath,
     focus: 0.64,
     haze_by_layer: [0.54, 0.35, 0.23, 0.06, 0.02],
-    landmark: Some(((864.0, 290.0, 180.0, 337.0), draw)),
+    landmark: Some(((0., 1600., 610., 800.), draw)),
+    relief_samples: 455.,
     layers: [
-      (Crag, [93., 97., 119.], [186., 173., 194.]),
-      (Forest, [18., 43., 52.], [84., 117., 91.]),
-      (Crag, [72., 68., 82.], [190., 159., 128.]),
-      (Crag, [58., 53., 64.], [171., 134., 104.]),
-      (Forest, [18., 43., 52.], [84., 117., 91.]),
+      (Grass, [72., 98., 135.], [110., 149., 172.]),
+      (Forest, [31., 82., 84.], [101., 154., 97.]),
+      (Pillar, [66., 72., 94.], [185., 164., 144.]),
+      (Pillar, [46., 48., 64.], [203., 165., 125.]),
+      (Thicket, [14., 54., 53.], [90., 153., 59.]),
     ],
     ..super::Render::DEFAULT
   },
   artwork: None,
 };
+
+// Broad shoulders of woodland descend toward the gap under the monastery.
+pub(super) fn hillside(x: f64, y: f64, side: f64, mass: f64, leaf: f64) -> f64 {
+  let slope = (x - 0.59).abs();
+  let height = y + 0.45 * slope - 0.012 * leaf - 0.07 * mass;
+  let sun = side * (x - 0.59);
+  let light = if height < 0.81 {
+    0.73
+  } else if height < 0.9 + 0.06 * sun {
+    0.49
+  } else if height < 1.03 - 0.04 * sun {
+    0.29
+  } else {
+    0.09
+  };
+  light + 0.16 * super::cel::bands(mass + 0.28 * leaf - 0.24) + 0.07 * sun
+}
+
+// The conglomerate walls have broad rounded ribs and long dark runnels.
+// Narrow the ribs toward the crown, with occasional crosswise breaks.
+pub(super) fn fluting(x: f64, y: f64, depth: f64, side: f64, fold: f64, chip: f64, grit: f64) -> f64 {
+  let center = if x < 0.3 { 0.208 } else if x < 0.5 { 0.389 } else if x < 0.8 { 0.628 } else { 0.95 };
+  let dx = (x - center) / (0.82 + 0.49 * y);
+  let rib = (dx * 31. + 1.13 * fold + 0.07 * chip + 12.).fract();
+  let round = 1. - (2. * rib - 1.).abs();
+  let light = 0.25 + 0.52 * fold + 0.26 * round + 0.21 * chip
+    - 3.2 * dx.abs() - 0.61 * depth + side * (dx * 6. + 0.23 * (rib - 0.5));
+  let seam = super::smooth((0.25 - round - 0.34 * chip) * 12.);
+  let shade = super::cel::bands(light - 0.32 * seam);
+  0.7 * shade + 0.20 * light.clamp(0., 1.) + 0.06 * round + 0.04 * grit
+}
+
+#[test]
+fn opposite_sides_of_the_pillar_trade_light() {
+  let face = |x, light| fluting(x, 0.55, 0.2, light, 0.5, 0.5, 0.5);
+  assert!(face(0.56, -1.) > face(0.56, 1.));
+  assert!(face(0.69, 1.) > face(0.69, -1.));
+}
 
 fn ridges(x: f64) -> [f64; 5] {
   if !(0. ..=1.).contains(&x) {
@@ -63,12 +102,21 @@ fn ridges(x: f64) -> [f64; 5] {
       &[
         (0.0, 0.65),
         (0.13, 0.58),
+        (0.139, 0.435),
+        (0.153, 0.414),
         (0.16, 0.38),
         (0.19, 0.34),
-        (0.23, 0.33),
+        (0.211, 0.321),
+        (0.235, 0.333),
+        (0.246, 0.369),
         (0.26, 0.39),
         (0.27, 0.62),
-        (0.34, 0.66),
+        (0.293, 0.64),
+        (0.301, 0.495),
+        (0.306, 0.475),
+        (0.321, 0.469),
+        (0.327, 0.49),
+        (0.34, 0.62),
         (0.36, 0.48),
         (0.4, 0.46),
         (0.42, 0.54),
@@ -87,6 +135,7 @@ fn ridges(x: f64) -> [f64; 5] {
         (0.529, 0.437),
         (0.54, 0.39),
         (0.55, 0.35),
+        (0.583, 0.36),
         (0.61, 0.35),
         (0.68, 0.35),
         (0.71, 0.35),
@@ -96,6 +145,11 @@ fn ridges(x: f64) -> [f64; 5] {
         (0.738, 0.61),
         (0.75, 0.65),
         (0.78, 0.73),
+        (0.817, 0.67),
+        (0.831, 0.486),
+        (0.834, 0.455),
+        (0.849, 0.447),
+        (0.859, 0.49),
         (0.87, 0.61),
         (0.9, 0.31),
         (0.95, 0.29),
@@ -116,21 +170,41 @@ fn ridges(x: f64) -> [f64; 5] {
       ],
     ),
   ];
-  std::array::from_fn(|k| heights[k] + super::terrain::detail(x, k, (2. * x - 1.).abs()) * 0.18)
+  std::array::from_fn(|k| heights[k] + super::terrain::detail(x, k, (2. * x - 1.).abs()) * 0.18
+    + (super::texture(129. * x, k as f64) - 0.5) * if k == 4 { 0.034 } else { 0.008 })
 }
 
 // Varlaam monastery above the road from Kastraki.
 fn draw(s: &mut Shore) {
+  s.tint(PINE, [21., 77., 55.], 0.);
+  s.tint(LEAF, [72., 142., 54.], 0.);
+  let count = (s.margin / 19.5).ceil() as i32;
+  for i in -count..84 + count {
+    let x = i as f64 * 19.5;
+    let i = i.unsigned_abs();
+    let y = 800. - 900. * ridges(x / 1600.)[4];
+    s.grove(x, y.max(10.), 13. + super::noise(i + 93) * 26., [PINE, LEAF, LIME]);
+    if i % 5 < 3 && y > 79. {
+      s.grove(x, y - 32. - super::noise(i) * 22., 22. + super::noise(i + 7) * 42., [INK, PINE, LEAF]);
+    }
+  }
+  for (x, w, k) in [(289., 99., 2), (573., 78., 2), (879., 252., 3), (1485., 116., 3)] {
+    for j in 0..(w / 9.) as usize {
+      let u = x + j as f64 * 9.;
+      let v = 800. - 900. * ridges(u / 1600.)[k];
+      s.grove(u, v - 4., 7. + super::noise(u as u32) * 13., [PINE, LEAF, LIME]);
+    }
+  }
   s.tint(WHITE, [241., 210., 162.], 0.);
   s.tint(RED, [174., 70., 36.], 0.);
   s.poly(
     &[
-      (20., 0.),
-      (60., 35.),
-      (221., 39.),
-      (269., 5.),
-      (202., 10.),
-      (154., 0.),
+      (884., 463.),
+      (924., 498.),
+      (1085., 502.),
+      (1133., 468.),
+      (1066., 473.),
+      (1018., 463.),
     ],
     WOOD,
   );
@@ -139,6 +213,7 @@ fn draw(s: &mut Shore) {
     (98., 27., 126., 54.),
     (195., 15., 53., 39.),
   ] {
+    let (x, y) = (864. + x, 463. + y);
     s.rect(x, y, w, h, STRAW);
     s.rect(x, y + h * 0.54, w, h * 0.46, WHITE);
     s.rect(x, y, 14., h, WOOD);
@@ -162,6 +237,7 @@ fn draw(s: &mut Shore) {
     }
   }
   for (x, y, r) in [(67., 77., 0.66), (162., 96., 1.), (203., 96., 0.58)] {
+    let (x, y) = (864. + x, 463. + y);
     let p = |u: f64, v: f64| (x + u * r, y + v * r);
     s.rect(x - 15. * r, y - 4., 30. * r, 31. * r, WHITE);
     for u in [-10., 0., 10.] {
@@ -181,15 +257,6 @@ fn draw(s: &mut Shore) {
     s.rect(x - 5. * r, y + 50. * r, 10. * r, 2. * r, INK);
   }
   for (x, h) in [(24., 77.), (39., 60.), (248., 88.), (265., 102.)] {
-    s.poly(
-      &[
-        (x - 8., 11.),
-        (x - 6., h * 0.65),
-        (x, h),
-        (x + 8., 24.),
-        (x + 4., 7.),
-      ],
-      PINE,
-    );
+    s.pine(x + 864., 472., h);
   }
 }

@@ -16,6 +16,10 @@ pub(super) enum Material {
   Ice,
   Scree,
   CliffBase,
+  Pillar,
+  Caldera,
+  Thicket,
+  Marsh,
 }
 use Material::*;
 
@@ -24,8 +28,8 @@ impl Material {
   // Preserve the location's base colors, including seasonal foliage.
   fn shadow(self, [r, g, b]: Color) -> Color {
     match self {
-      Forest | Grass | Lavender | Terrace => [0.82 * r, 0.96 * g, 1.29 * b],
-      Crag | Scree | CliffBase | Basalt => [0.84 * r, 0.95 * g, 1.26 * b],
+      Forest | Grass | Lavender | Terrace | Thicket | Marsh => [0.82 * r, 0.96 * g, 1.29 * b],
+      Crag | Scree | CliffBase | Basalt | Pillar | Caldera => [0.84 * r, 0.95 * g, 1.26 * b],
       Sandstone => [0.93 * r, 0.72 * g, 1.24 * b],
       Gypsum => [1.07 * r, 1.02 * g, 0.96 * b],
       Ice => [0.90 * r, 1.02 * g, 1.09 * b],
@@ -159,7 +163,7 @@ impl Relief {
       let [r, g, b] = pigment(light);
       let highlight = match kind {
         Forest => [r * 1.18, g * 1.26, b * 0.94],
-        Grass | Terrace => [r * 1.07, g * 1.09, b * 0.93],
+        Grass | Terrace | Marsh => [r * 1.07, g * 1.09, b * 0.93],
         Crag | CliffBase | Sandstone | Scree => [r * 1.19, g * 1.12, b * 1.04],
         Lavender => [r * 0.96, g * 1.12, b * 1.15],
         _ => [r, g, b],
@@ -207,6 +211,13 @@ impl Relief {
       let layer = &self.layers[k];
       let u = x + 12.;
       let light = match layer.kind {
+        Marsh => 0.54 + 0.39 * super::smooth(1. - depth * 78.),
+        Pillar => super::meteora::fluting(x, v, depth, self.side,
+          folds(u * 27.), facets(u * 104.), flecks(u * 182.)),
+        Caldera => super::santorini::beds(x, v, depth, self.side,
+          folds(u * 34.), facets(u * 114.)),
+        Thicket => super::meteora::hillside(x, v, self.side,
+          groves(u * 19.), canopy(u * 91.)),
         Lavender => super::provence::rows(x, v, canopy(u * 310.), self.side),
         Terrace => super::banaue::paddy(x, v, k, self.side, canopy(u * 220.), folds(u * 7. + k as f64)),
         Street => super::kyoto::street(x, v, canopy(u * 150.)),

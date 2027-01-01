@@ -11,17 +11,26 @@ pub(super) const LIGHT: u8 = 6;
 pub(super) const WOOD: u8 = 7;
 pub(super) const STRAW: u8 = 8;
 pub(super) const PINE: u8 = 9;
+pub(super) const LEAF: u8 = 10;
+pub(super) const LIME: u8 = 11;
+pub(super) const ROCK: u8 = 12;
+pub(super) const SHALE: u8 = 13;
+pub(super) const OCHRE: u8 = 14;
+pub(super) const GOLD: u8 = 15;
 
 pub(super) struct Shore {
   pub(super) winter: f64,
   pub(super) side: f64,
   gain: Color,
   pixels: Vec<u8>,
-  palette: [Color; 10],
+  palette: [Color; 16],
   scale: f64,
+  shift: u32,
   width: usize,
   stride: usize,
   left: isize,
+  // Extra drawing space on either side of the original view in panoramas.
+  pub(super) margin: f64,
   bottom: f64,
 }
 
@@ -125,10 +134,21 @@ impl Shore {
     // the foot of the object. Keep the buffer independent of panorama width.
     let (bounds, draw) = terrain.landscape().render.landmark?;
     let (x, width, height, bottom) = bounds;
+    let margin = match terrain {
+      Terrain::Bagan | Terrain::Meteora => (800. * (view.span - 1.)).clamp(0., 1500.),
+      Terrain::Santorini => (800. * (view.span - 1.)).clamp(0., 340.),
+      _ => 0.,
+    };
     let scale = w as f64 / (1600. * view.span);
-    let left = ((x - 1600. * view.left) * scale).round() as isize;
-    let width = (width * scale).ceil() as usize;
-    // The ten palette entries fit in four bits. Pack pairs on each row
+    let left = ((x - margin - 1600. * view.left) * scale).round() as isize;
+    // Full-width vegetation would otherwise take almost 3 MiB at 4K.
+    // Keep at least the 1080p detail on 4K screens. GroundShadow uses
+    // native column indices, so limit this to these two unprojected masks.
+    let shift = u32::from(matches!(terrain, Terrain::Bagan | Terrain::Meteora)
+      && scale >= 1.5 && (width + 2. * margin) * height * scale * scale > 3_000_000.);
+    let scale = scale / (1 << shift) as f64;
+    let width = ((width + 2. * margin) * scale).ceil() as usize;
+    // The palette entries fit in four bits. Pack pairs on each row
     // to keep large village silhouettes below a MiB at 4K.
     let stride = width.div_ceil(2);
     let lit = |c: Color| std::array::from_fn(|i| c[i] * gain[i]);
@@ -137,9 +157,11 @@ impl Shore {
       side,
       gain,
       scale,
+      shift,
       width,
       stride,
       left,
+      margin,
       bottom,
       pixels: vec![0; stride * (height * scale).ceil() as usize],
       palette: [
@@ -153,6 +175,12 @@ impl Shore {
         lit([108., 83., 62.]),
         lit([207., 160., 92.]),
         lit([20., 49., 49.]),
+        lit([48., 120., 64.]),
+        lit([137., 185., 60.]),
+        lit([90., 79., 86.]),
+        lit([57., 56., 76.]),
+        lit([182., 119., 68.]),
+        lit([242., 180., 77.]),
       ],
     };
     draw(&mut s);
@@ -304,7 +332,7 @@ impl Shore {
   }
 
   pub(super) fn sample(&self, col: usize, y: f64) -> Option<Color> {
-    let x = (col as isize - self.left) as usize;
+    let x = ((col as isize - self.left) as usize) >> self.shift;
     if x >= self.width || y * 900. > self.bottom {
       return None;
     }
@@ -316,6 +344,27 @@ impl Shore {
 
   pub(super) fn tint(&mut self, index: u8, rgb: Color, emission: f64) {
     self.palette[index as usize] = std::array::from_fn(|i| rgb[i] * self.gain[i].max(emission));
+  }
+
+  // Overlapping lobes keep the outline irregular. Move the highlights
+  // independently of the silhouette as the light crosses the canopy.
+  pub(super) fn grove(&mut self, x: f64, y: f64, r: f64, inks: [u8; 3]) {
+    let seed = x.abs() as u32 * 47 + y.abs() as u32;
+    for i in 0..6 {
+      let a = (i as f64 - 2.5) * 0.36;
+      let u = x + r * a;
+      let v = y + r * (0.46 - 0.41 * a * a + 0.25 * noise(seed + i));
+      let w = r * (0.32 + 0.29 * noise(seed + i + 18));
+      let p = |dx: f64, dy: f64| (u + dx * w, v + dy * w);
+      self.poly(&[p(-1., 0.), p(-0.71, 0.64), p(-0.2, 0.86), p(0.56, 0.71),
+        p(1., 0.15), p(0.75, -0.56), p(-0.37, -0.82), p(-0.9, -0.48)], inks[0]);
+      let d = self.side * 0.43;
+      self.poly(&[p(-0.98, 0.), p(-0.71, 0.64), p(-0.2, 0.86), p(0.56, 0.71),
+        p(0.92, 0.25), p(d + 0.23, 0.33), p(d, -0.05), p(d - 0.32, 0.14)], inks[1]);
+      if i != 1 && i != 4 {
+        self.poly(&[p(-0.71, 0.64), p(-0.2, 0.86), p(0.56, 0.71), p(d, 0.42), p(d - 0.24, 0.54)], inks[2]);
+      }
+    }
   }
 
   pub(super) fn cabin(&mut self, x: f64, y: f64, r: f64) {
@@ -373,8 +422,8 @@ impl Shore {
   }
 
   fn span(&mut self, row: usize, a: f64, b: f64, ink: u8) {
-    let start = ((a * self.scale).round() as usize).min(self.width);
-    let end = ((b * self.scale).round() as usize).min(self.width);
+    let start = (((a + self.margin) * self.scale).round() as usize).min(self.width);
+    let end = (((b + self.margin) * self.scale).round() as usize).min(self.width);
     if start >= end {
       return;
     }
