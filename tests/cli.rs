@@ -1,5 +1,8 @@
 use std::{fs, os::unix::fs::symlink, path::Path, process::Command};
 
+#[path = "cli/catalogue.rs"]
+mod catalogue;
+
 fn cli(home: &Path) -> Command {
   let mut cmd = Command::new(env!("CARGO_BIN_EXE_dayridge"));
   cmd

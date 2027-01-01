@@ -1,7 +1,9 @@
 const HELP: &str = "\
 Dayridge — landscape rendering and Linux wallpapers
 
-  dayridge scenes
+  dayridge scenes [--json]
+  dayridge thumbnails --json [--scene ID ...] [--category ID] [--featured]
+                      [--size WIDTHxHEIGHT] [--regenerate]
   dayridge render SCENE OUTPUT.png [--size WIDTHxHEIGHT] [--at RFC3339]
                   [--location LAT,LON] [--season YYYY-MM-DD] [--weather ICON]
                   [--enable-effect NAME] [--disable-effect NAME]
@@ -11,6 +13,9 @@ Dayridge — landscape rendering and Linux wallpapers
   dayridge previous | restore | status
 
 Run dayridge scenes for scene IDs such as chongqing, angkor-wat and petra.
+Use scenes --json for categories and featured scenes. Thumbnail filters
+intersect. Sizes: 160x90, 320x180 (default), 480x270, 640x360, 960x540.
+Thumbnail exits: 0 success, 1 all failed, 2 invalid request, 4 partial.
 Render writes a 1920x1080 PNG by default, replacing OUTPUT.png.
 It uses the current time and your time zone unless overridden.
 Place: top-left, top-right, bottom-left, bottom-right (flag default), or off.
@@ -33,6 +38,24 @@ fn main() {
       [s] if s == "scenes" => {
         for name in dayridge::scenes() {
           println!("{name}");
+        }
+        return Ok(());
+      }
+      [s, flag] if s == "scenes" && flag == "--json" => {
+        println!("{}", dayridge::catalogue());
+        return Ok(());
+      }
+      [s, rest @ ..] if s == "thumbnails" => {
+        let batch = dayridge::thumbnails(rest).unwrap_or_else(|error| {
+          eprintln!("{error}");
+          std::process::exit(2);
+        });
+        println!("{}", serde_json::to_string(&batch)?);
+        for error in &batch.errors {
+          eprintln!("{}: {}", error.id, error.message);
+        }
+        if !batch.errors.is_empty() {
+          std::process::exit(if batch.thumbnails.is_empty() { 1 } else { 4 });
         }
         return Ok(());
       }

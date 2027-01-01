@@ -12,6 +12,9 @@ Once you have a PNG, follow the guide in order or pick a task below.
 | 5 | [Automation](Automation.md) | A rendered frame and a deadline for the next one |
 | 6 | [Inside Dayridge](Internals.md) | A map of the renderer, tests and historical benchmarks |
 
+Building a landscape browser? See [Catalogue and thumbnails](Catalogue.md)
+for the JSON interface in current source builds.
+
 If a command fails, start with [troubleshooting](Troubleshooting.md).
 The examples target v0.1.0. The guide lives alongside the code so you can
 read the matching version from a release archive.

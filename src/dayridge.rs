@@ -1,7 +1,7 @@
 //! Shared wallpaper engine for Settings, the picker and session startup.
 mod collection;
 mod daylight;
-pub use daylight::{export, scenes};
+pub use daylight::{catalogue, export, scenes, thumbnails, Thumbnail, ThumbnailBatch, ThumbnailError};
 mod display;
 mod lock_frame;
 pub use lock_frame::greeter_frame;
@@ -43,12 +43,10 @@ fn preferences() -> io::Result<Value> {
 }
 
 fn xdg(name: &str, fallback: &str) -> io::Result<PathBuf> {
-  Ok(
-    env::var_os(name)
-      .map(PathBuf::from)
-      .filter(|p| p.is_absolute())
-      .unwrap_or(home()?.join(fallback)),
-  )
+  match env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute()) {
+    Some(dir) => Ok(dir),
+    None => Ok(home()?.join(fallback)),
+  }
 }
 
 fn ensure(dir: &Path) -> io::Result<()> {

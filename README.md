@@ -57,6 +57,22 @@ dayridge render lofoten islands.png --size 2560x1440
 
 Prefer Cargo or need system packages? See [Installation](wiki/Installation.md).
 
+## Browse built-in landscapes
+
+With a build from this checkout, list the catalogue and request just the
+images you need:
+
+```sh
+dayridge scenes --json
+dayridge thumbnails --json --featured
+dayridge thumbnails --json --scene fuji --scene dolomites --size 640x360
+```
+
+`scenes` still prints one ID per line. The JSON catalogue adds names,
+locations, categories and featured picks. Thumbnails are cached daytime
+PNGs, independent of desktop settings. See the [client guide](wiki/Catalogue.md)
+for filters, example responses and handling partial failures.
+
 ## Where to go next
 
 | I want to… | Read |

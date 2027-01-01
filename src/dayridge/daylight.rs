@@ -3,6 +3,8 @@ use chrono::{DateTime, Datelike, Timelike};
 
 #[cfg(test)]
 mod bench;
+mod catalogue;
+pub use catalogue::catalogue;
 mod clouds;
 mod fog;
 mod lightning;
@@ -16,6 +18,8 @@ mod shore;
 mod snow;
 mod sunlight;
 mod terrain;
+mod thumbnails;
+pub use thumbnails::{thumbnails, Thumbnail, ThumbnailBatch, ThumbnailError};
 struct Landscape {
   id: &'static str,
   base: Color,
@@ -134,6 +138,7 @@ macro_rules! landscapes {
     #[derive(Clone, Copy, PartialEq)]
     enum Terrain { $($variant),+ }
 
+    const TERRAINS: &[Terrain] = &[$(Terrain::$variant),+];
     pub(super) const SCENES: [&str; [$($module::LANDSCAPE.id),+].len()] =
       [$($module::LANDSCAPE.id),+];
     const _: () = assert!(Effects::TABLE.len() == SCENES.len());
@@ -1134,9 +1139,11 @@ pub(super) fn render(request: &str) -> io::Result<()> {
 }
 
 pub fn scenes() -> impl Iterator<Item = &'static str> {
-  SCENES
-    .into_iter()
-    .map(|s| s.strip_prefix("scene:").unwrap_or("alpine-lake"))
+  SCENES.into_iter().map(scene_id)
+}
+
+fn scene_id(source: &'static str) -> &'static str {
+  source.strip_prefix("scene:").unwrap_or("alpine-lake")
 }
 
 /// Render one PNG without querying displays or updating desktop state.

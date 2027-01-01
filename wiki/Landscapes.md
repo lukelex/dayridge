@@ -29,7 +29,9 @@ weather and the scene's surfaces. Enabling moonlit snow won't add snow.
 
 ## Choose a view
 
-Run `dayridge scenes` for the exact names. Here are all 52, grouped by subject:
+Run `dayridge scenes` for the exact IDs. Current source builds also provide
+[names, categories and cached thumbnails](Catalogue.md). Here are all 52,
+grouped by subject:
 
 | Subject | Scene IDs |
 | --- | --- |

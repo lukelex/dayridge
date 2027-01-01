@@ -5,6 +5,31 @@ Define `LANDSCAPE` in the scene module and append its entry to `landscapes!`
 in the [renderer](../../daylight.rs) to preserve existing gallery slots.
 Alpine Lake keeps its empty protocol ID.
 
+## Register the scene for browsers
+
+1. Use a permanent lowercase, hyphenated `scene:<id>` and put its Rust
+   source in `scenes/<id>/`. Add the defaults in `effects/scenes.json` and
+   the smoke fixture in `bench/budget.rs`. Use `assets/svg/<id>.svg` for
+   embedded artwork. Keep new rendering inputs covered by `build.rs`.
+2. Add the `Terrain` variant to `places!` in [catalogue.rs](../catalogue.rs).
+   Supply the display name, location, category IDs (primary first), and
+   featured flag. Preserve local spelling and diacritics. The existing
+   place strip defaults to `assets/places/Name, Location.png`; give its
+   basename without `.png` as the final argument if it differs. Catalogue
+   order comes from `landscapes!`. Clients never need their own ID list.
+3. Inspect `dayridge thumbnails --json --scene <id> --regenerate` at
+   320×180 and 640×360. Check that the silhouette, foreground and focal
+   point remain distinct. If needed, adjust the fixed daylight hour or
+   foliage date for that variant in `appearance` in
+   [thumbnails.rs](../thumbnails.rs). The request is part of the cache key.
+   Avoid local inputs, labels and weather history.
+4. Choose secondary groups for prominent visible features. Review
+   `--featured` together, keeping three distinct compositions per primary
+   category. Update gallery examples and counts, then run the
+   [validation checks](../../../../AGENTS.md).
+
+## Drawing the scene
+
 - `ridges(x)` returns five heights, far to near, measured down from the top.
   Panoramas sample outside `0..=1`. Continue the profile or use `terrain::extend`.
 - Override the fields you need in `Render` and inherit `..super::Render::DEFAULT`.
