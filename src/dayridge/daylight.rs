@@ -649,6 +649,8 @@ impl Weather {
     let mut sheen = texture_line(y * 340.);
     let mut drift = texture_line(y * 43.);
     let mut flakes = texture_line(y * 220.);
+    let wet_ground = self.rain * smooth((y - 0.29) / 0.57);
+    let fog_height = 1. - 0.72 * smooth((y - 0.5) / 0.5);
     move |mut color, x, ground, fog_bank| {
       if self.cover == 0. && self.fog == 0. {
         return color;
@@ -658,15 +660,11 @@ impl Weather {
         let haze = self.fog
           * (0.65 + 0.35 * fog(x * 5.))
           * (0.32 + 0.8 * fog_bank)
-          * (1. - 0.72 * smooth((y - 0.5) / 0.5));
+          * fog_height;
         color = mix(color, air, haze);
       }
       if self.rain > 0. {
-        let wet = if ground {
-          self.rain * smooth((y - 0.29) / 0.57)
-        } else {
-          0.
-        };
+        let wet = if ground { wet_ground } else { 0. };
         color = color.map(|v| v * (1. - 0.22 * wet));
         let shine = if PHOTO {
           let streak = streaks((x + y * 0.12) * 1100.);
@@ -677,7 +675,9 @@ impl Weather {
           let sheen = if wet > 0. { smooth((sheen(x * 24.) - 0.67) * 9.) } else { 0. };
           0.16 * wet * sheen + self.rain * 0.46 * smooth((streak - 0.83) * 12.)
         };
-        color = mix(color, ice, shine);
+        if shine > 0. {
+          color = mix(color, ice, shine);
+        }
       }
       if self.snow {
         let settled = if ground && y > 0.69 {
@@ -860,9 +860,14 @@ fn texture_line(y: f64) -> impl FnMut(f64) -> f64 {
   move |x| {
     let ix = x as u32;
     if ix != last {
-      last = ix;
       let i = ix + 8192 * iy;
-      cell = [noise(i), noise(i + 1), noise(i + 8192), noise(i + 8193)];
+      // Dense rain streaks cross hundreds of adjacent cells per row.
+      cell = if last.checked_add(1) == Some(ix) {
+        [cell[1], noise(i + 1), cell[3], noise(i + 8193)]
+      } else {
+        [noise(i), noise(i + 1), noise(i + 8192), noise(i + 8193)]
+      };
+      last = ix;
     }
     let t = smooth(x - ix as f64);
     let a = cell[0] * (1. - t) + cell[1] * t;
@@ -1849,7 +1854,7 @@ fn paint_frame<const ART: bool>(
       };
       let mut water_line = terrain.water_line(scene_y, ripple, gain);
       let mut season_line = season.water_line(scene_y, gain);
-      let mut lake_color = |c, col, x, wave: f64| {
+      let surface_color = |c, col: usize, wave: f64| {
         let mut lake = mix(c, tint, opacity);
         let mut intensity = intensity;
         if let Some(&reach) = shelter.get(col) {
@@ -1870,6 +1875,10 @@ fn paint_frame<const ART: bool>(
         } else if wave < 0.19 {
           lake = mix(lake, tint, 0.42 * edge * smooth((0.19 - wave) * 17.));
         }
+        (lake, intensity)
+      };
+      let mut lake_color = |c, col, x, wave: f64| {
+        let (mut lake, intensity) = surface_color(c, col, wave);
         // Keep surf, sand and ice masks above the glitter. Clear reef
         // pigment sits below the sunlit surface.
         let reef_sun = alt > 0. && matches!(render.water, Water::Reef(_));
@@ -1898,6 +1907,29 @@ fn paint_frame<const ART: bool>(
         if surface_moon && render.water == Water::Plain && !season.changes_water() {
           mirror_line(line, reflected, &columns, sample, |c, _, x, wave| {
             moon_glint(mix(c, tint, opacity), x, wave)
+          });
+        } else if surface_moon {
+          mirror_line(line, reflected, &columns, sample, |c, col, x, wave| {
+            let (lake, _) = surface_color(c, col, wave);
+            let lake = water_line(lake, view.x(x), aurora.get(col));
+            season_line(moon_glint(lake, x, wave), x)
+          });
+        } else if alt > 0. && matches!(render.water, Water::Plain | Water::Northern | Water::Ice | Water::Channel)
+          && aurora.is_empty() && !season.changes_water()
+        {
+          // Outside the trail only the underlying waves and bank shadows remain.
+          let radius = 4.2 / glint_scale;
+          let wash = render.water.wash(scene_y, gain);
+          let left = light_x - radius;
+          let right = light_x + radius;
+          mirror_line(line, reflected, &columns, sample, |c, col, x, wave| {
+            let (lake, power) = surface_color(c, col, wave);
+            let lake = if x >= left && x <= right && power > 0. {
+              trail.paint(lake, power, (x - light_x) * glint_scale, wave, chop, false)
+            } else {
+              lake
+            };
+            wash.map_or(lake, |(color, amount)| mix(lake, color, amount))
           });
         } else {
           mirror_line(line, reflected, &columns, sample, lake_color);
@@ -1950,6 +1982,44 @@ fn paint_frame<const ART: bool>(
               out.copy_from_slice(&c.map(|v| v as u8));
             }
           }
+        }
+        if let Some(shadow) = &ground_shadow {
+          shadow.paint(line, scene_y);
+        }
+        continue;
+      }
+      // Finished vector land already has its colors and silhouette. Apply
+      // weather directly to those pixels without reconstructing ridge layers.
+      if painted && !ART && !water && !band && !snowy && shaft == 0. {
+        for (col, (out, &x)) in line.chunks_exact_mut(3).zip(&columns).enumerate() {
+          let ink = shore_art.as_ref().and_then(|art| art.sample(col, terrain_v));
+          let ground = ink.is_some() || row >= canvas.skyline[col];
+          if !ground && !low_mist && bow == 0. {
+            continue;
+          }
+          let mut c = ink.unwrap_or_else(|| std::array::from_fn(|k| out[k] as f64));
+          if ground {
+            if ink.is_none() {
+              if let Some(sample) = &mut terrain_mist {
+                c = sample(c, 2, view.x(x), terrain_v);
+              }
+              if damp > 0. {
+                c = c.map(|v| v * (1. - damp));
+              }
+            }
+            if let Some(shade) = &mut cloud_row {
+              let light = 1. - shade(col);
+              c = c.map(|v| v * light);
+            }
+          } else if bow > 0. {
+            c = sky_light(c, x);
+          }
+          if low_mist {
+            let (high, low) = mist[col];
+            c = mix(c, air, high * upper + low * lower);
+          }
+          let dither = grain(row, col);
+          out.copy_from_slice(&c.map(|v| (v + dither) as u8));
         }
         if let Some(shadow) = &ground_shadow {
           shadow.paint(line, scene_y);

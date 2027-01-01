@@ -58,6 +58,29 @@ pub(super) fn extend(x: f64, ridges: fn(f64) -> [f64; 5], style: Edge) -> [f64; 
   })
 }
 
+#[test]
+fn spray_scanline_matches_individual_samples() {
+  let gain = [0.93, 0.81, 0.76];
+  let color = [43., 56., 72.];
+  for y in [0.27, 0.36, 0.49, 0.63, 0.71] {
+    let mut line = Mist::Spray.row(y, false, gain, 0.013).unwrap();
+    for col in 0..1600 {
+      let x = col as f64 / 1600.;
+      assert_eq!(line(color, 2, x, y), Mist::Spray.sample(color, 2, x, y, gain, 0.013));
+    }
+  }
+}
+
+impl super::Water {
+  pub(super) fn wash(self, y: f64, gain: Color) -> Option<(Color, f64)> {
+    match self {
+      Self::Ice => Some((lit([25., 115., 157.], gain), 0.24 * smooth((y - 0.64) / 0.018))),
+      Self::Channel => Some((lit([29., 132., 142.], gain), 0.23 * smooth((y - 0.72) / 0.018))),
+      _ => None,
+    }
+  }
+}
+
 impl Terrain {
   pub(super) fn base(self) -> Color {
     self.landscape().base
@@ -86,13 +109,24 @@ impl Mist {
   ) -> Option<impl FnMut(Color, usize, f64, f64) -> Color> {
     // Land shares one height across the row. Directly shaded reflections
     // displace that height at every column, so sample those individually.
-    let mut noise = super::texture_line(y * 31.);
+    let mut noise = super::texture_line(y * if matches!(self, Self::Spray) { 30. } else { 31. });
+    let spray = smooth(1. - (y - 0.49).abs() / 0.16);
+    let spray_tint = lit([194., 221., 226.], gain);
     let strength = smooth(1. - (y - 0.56).abs() / 0.12);
     if matches!(self, Self::None) || (matches!(self, Self::Low) && !water && strength == 0.) {
       return None;
     }
     let tint = lit([195., 206., 205.], gain);
     Some(move |color, k, x, surface| match self {
+      Self::Spray if !water => {
+        let color = if spray > 0. {
+          let mist = spray * noise((x + 12. + offset) * 7.);
+          mix(color, spray_tint, 0.42 * mist)
+        } else {
+          color
+        };
+        Self::falls(color, x, y, gain)
+      }
       Self::Low if !water => {
         let haze = strength * noise((x + 12. + offset) * 6.);
         mix(color, tint, 0.32 * haze)
@@ -136,22 +170,26 @@ impl Mist {
         } else {
           c
         };
-        // Both falls, including the maximum bend and spray width.
-        if v <= 0.28 || !(0.11..0.17).contains(&x) {
-          return c;
-        }
-        let x = x + 0.006 * texture(7., v * 11.) + 0.002 * texture(4., v * 47.);
-        let dx = (x - 0.136).abs().min((x - 0.148).abs() + 0.004);
-        let width = 0.001 + 0.006 * v;
-        let spray = smooth((width - dx) / width) * smooth((v - 0.28) / 0.12);
-        mix(
-          c,
-          lit([203., 233., 235.], gain),
-          spray * (0.5 + 0.46 * texture(x * 500., v * 22.)),
-        )
+        Self::falls(c, x, v, gain)
       }
       _ => c,
     }
+  }
+
+  fn falls(c: Color, x: f64, v: f64, gain: Color) -> Color {
+    // Both falls, including the maximum bend and spray width.
+    if v <= 0.28 || !(0.11..0.17).contains(&x) {
+      return c;
+    }
+    let x = x + 0.006 * texture(7., v * 11.) + 0.002 * texture(4., v * 47.);
+    let dx = (x - 0.136).abs().min((x - 0.148).abs() + 0.004);
+    let width = 0.001 + 0.006 * v;
+    let spray = smooth((width - dx) / width) * smooth((v - 0.28) / 0.12);
+    mix(
+      c,
+      lit([203., 233., 235.], gain),
+      spray * (0.5 + 0.46 * texture(x * 500., v * 22.)),
+    )
   }
 }
 
@@ -173,6 +211,7 @@ impl Terrain {
     let mut reef_large = super::texture_line(y * 32.);
     let mut reef_small = super::texture_line(y * 110.);
     let water = self.landscape().render.water;
+    let wash = water.wash(y, gain);
     let depth = smooth((y - self.shore()) / 0.045);
     move |lake, x, band| match water {
       super::Water::Reef(opacity) => {
@@ -205,17 +244,11 @@ impl Terrain {
           smooth((foam - 0.28) * 5.) * (0.76 + 0.24 * wave),
         )
       }
-      super::Water::Channel => mix(
-        lake,
-        lit([29., 132., 142.], gain),
-        0.23 * smooth((y - 0.72) / 0.018),
-      ),
-      super::Water::Ice => {
-        let sea = mix(
-          lake,
-          lit([25., 115., 157.], gain),
-          0.24 * smooth((y - 0.64) / 0.018),
-        );
+      super::Water::Channel | super::Water::Ice => {
+        let sea = wash.map_or(lake, |(color, amount)| mix(lake, color, amount));
+        if water == super::Water::Channel {
+          return sea;
+        }
         band.map_or(sea, |b| {
           mix(sea, b.light(sea, 0.55 - (y - 0.64) + ripple), 0.33)
         })

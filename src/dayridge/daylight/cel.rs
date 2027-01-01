@@ -211,6 +211,13 @@ pub(super) fn weather(
     for (i, line) in band.chunks_exact_mut(stride).enumerate() {
       let row = start + i;
       let y = row as f64 / p.height as f64;
+      if weather.fog == 0. && weather.rain == 0. && !weather.snow {
+        for pix in line.chunks_exact_mut(3) {
+          let c = clouds::grade(std::array::from_fn(|k| pix[k] as f64), weather.cover);
+          pix.copy_from_slice(&c.map(|v| (v + 0.5) as u8));
+        }
+        continue;
+      }
       let mut paint = weather.row::<false>(y, air, ice);
       for (j, pix) in line.chunks_exact_mut(3).enumerate() {
         let c = std::array::from_fn(|k| pix[k] as f64);
