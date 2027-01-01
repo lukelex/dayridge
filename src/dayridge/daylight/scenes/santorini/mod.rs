@@ -83,6 +83,8 @@ fn draw(s: &mut Shore) {
   s.tint(SLATE, [145., 172., 202.], 0.);
   s.tint(RED, [26., 116., 195.], 0.);
   s.tint(RUST, [17., 56., 128.], 0.);
+  s.tint(PINE, [57., 95., 63.], 0.);
+  s.tint(WOOD, [174., 52., 104.], 0.);
   s.poly(&[(0., 177.), (0., 226.), (413., 89.), (619., 38.), (636., 0.), (450., 0.)], SLATE);
   for i in 0..39 {
     let x = (i % 13) as f64 * 47. + 22. * super::noise(i);
@@ -123,12 +125,24 @@ fn draw(s: &mut Shore) {
     (504., 4., 91.),
   ] {
     house(s, x, y, w, 48.);
+    for j in 0..9 {
+      s.rect(x + w * j as f64 / 9., y + 50., 1.5, 10., RUST);
+    }
+    s.rect(x, y + 59., w, 1.4, RUST);
+    // Bougainvillea spills down the terrace corners.
+    for i in 0..92 {
+      let n = x as u32 * 103 + i;
+      let t = super::noise(n);
+      let dx = (super::noise(n + 99) - 0.5) * (34. - 27. * t);
+      s.rect(x + dx + 4., y + 54. - t * 40., 4., 3., if i % 3 == 0 { PINE } else { WOOD });
+    }
   }
 }
 
 fn house(s: &mut Shore, x: f64, y: f64, w: f64, h: f64) {
   s.rect(x, y, w, h, SLATE);
   s.rect(x + w * 0.24, y, w * 0.76, h, WHITE);
+  s.rect(x + w * 0.24, y + h - 7., w * 0.76, 3., SLATE);
   s.rect(x - 2., y + h - 4., w + 5., 7., WHITE);
   s.rect(x + w * 0.38, y, 0.16 * w, h * 0.66, RUST);
   s.rect(x + w * 0.69, y + h * 0.36, w * 0.16, h * 0.28, LIGHT);

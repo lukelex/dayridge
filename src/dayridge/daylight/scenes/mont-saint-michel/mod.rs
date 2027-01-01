@@ -1,6 +1,11 @@
 use super::shore::*;
 
 fn draw(s: &mut Shore) {
+  s.tint(RED, [103., 98., 91.], 0.);
+  s.tint(RUST, [65., 66., 75.], 0.);
+  s.tint(STRAW, [175., 153., 122.], 0.);
+  s.tint(WOOD, [109., 94., 81.], 0.);
+  s.tint(WHITE, [208., 190., 155.], 0.);
   s.poly(
     &[
       (0., 0.),

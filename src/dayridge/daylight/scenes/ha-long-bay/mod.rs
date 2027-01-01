@@ -10,6 +10,8 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   render: super::Render {
     climate: super::season::Climate::Tropical,
     focus: 0.55,
+    folds: (0.56, 0.08),
+    mist: super::terrain::Mist::Low,
     pigment: [24., 128., 111.],
     haze_by_layer: [0.66, 0.49, 0.32, 0.16, 0.04],
     moon_trail: (0.56, 1.4),
@@ -18,8 +20,8 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
       (Crag, [70., 102., 121.], [145., 171., 161.]),
       (Crag, [48., 84., 94.], [115., 150., 137.]),
       (Crag, [37., 68., 81.], [81., 123., 103.]),
-      (Crag, [25., 52., 62.], [70., 113., 80.]),
-      (Crag, [17., 42., 55.], [51., 91., 71.]),
+      (Crag, [25., 52., 62.], [99., 125., 89.]),
+      (Forest, [12., 41., 46.], [81., 115., 66.]),
     ],
     ..super::Render::DEFAULT
   },
@@ -122,17 +124,9 @@ fn ridges(x: f64) -> [f64; 5] {
 
 // A two-masted junk in the channel seen from Ti Top island.
 fn draw(s: &mut Shore) {
-  s.poly(
-    &[
-      (0., 25.),
-      (47., 16.),
-      (141., 16.),
-      (181., 29.),
-      (159., 1.),
-      (24., 1.),
-    ],
-    INK,
-  );
+  s.tint(RED, [168., 67., 37.], 0.);
+  s.tint(RUST, [101., 41., 29.], 0.);
+  s.poly(&[(0., 25.), (47., 16.), (141., 16.), (181., 29.), (159., 1.), (24., 1.)], INK);
   s.rect(19., 14., 118., 15., WOOD);
   s.rect(14., 28., 132., 3., INK);
   s.line((13., 13.), (154., 12.), 2., STRAW);

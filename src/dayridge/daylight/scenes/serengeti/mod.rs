@@ -127,12 +127,13 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
     focus: 0.32,
     south: true,
     landmark: Some(((0., 1600., 520., 900.), draw)),
+    haze_by_layer: [0.56, 0.38, 0.25, 0.14, 0.04],
     layers: [
-      (Crag, [53., 68., 102.], [172., 170., 171.]),
-      (Grass, [103., 67., 65.], [232., 188., 99.]),
-      (Grass, [103., 67., 65.], [232., 188., 99.]),
-      (Grass, [103., 67., 65.], [232., 188., 99.]),
-      (Grass, [68., 50., 57.], [204., 139., 52.]),
+      (Grass, [68., 72., 96.], [119., 115., 123.]),
+      (Grass, [101., 90., 66.], [178., 150., 96.]),
+      (Grass, [133., 97., 56.], [240., 193., 104.]),
+      (Grass, [107., 80., 44.], [222., 178., 81.]),
+      (Grass, [71., 53., 35.], [203., 147., 64.]),
     ],
     ..super::Render::DEFAULT
   },
@@ -163,7 +164,9 @@ fn ridges(x: f64) -> [f64; 5] {
     super::terrain::profile(x, &[(0.0, 0.69), (0.53, 0.72), (1.0, 0.67)]),
     super::terrain::profile(x, &[(0.0, 0.77), (0.36, 0.74), (1.0, 0.82)]),
   ];
-  std::array::from_fn(|k| heights[k] + super::terrain::detail(x, k, (2. * x - 1.).abs()) * 0.07)
+  std::array::from_fn(|k| {
+    heights[k] + super::terrain::detail(x, k, 1.) * [0.24, 0.09, 0.08, 0.07, 0.09][k]
+  })
 }
 
 #[test]

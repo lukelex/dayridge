@@ -104,7 +104,9 @@ pub(super) fn street(x: f64, y: f64, grain: f64) -> f64 {
 // View up Yasaka-dori. The five roofs narrow toward the bronze finial.
 fn draw(s: &mut Shore) {
   s.tint(WHITE, [230., 196., 147.], 0.);
-  s.tint(RED, [135., 48., 29.], 0.);
+  s.tint(RED, [161., 55., 27.], 0.);
+  s.tint(RUST, [108., 39., 27.], 0.);
+  s.tint(STRAW, [212., 126., 45.], 0.);
   s.tint(SLATE, [54., 53., 67.], 0.);
   s.rect(234., 9., 161., 48., RUST);
   s.rect(311., 331., 5., 149., INK);
@@ -154,6 +156,26 @@ fn draw(s: &mut Shore) {
       ],
       INK,
     );
+  }
+  for (x, sign) in [(31., 1.), (639., -1.)] {
+    for i in 1..26 {
+      let u = x + sign * super::noise(i + x as u32) * 133.;
+      let v = 233. - (x - u).abs() * 0.54 + super::noise(i + 54) * 63.;
+      s.line((x + 42. * sign, 91.), (u, v), 2., INK);
+      for j in 0..77 {
+        let n = i * 211 + j + x as u32;
+        let dx = super::noise(n) * 52. - 26.;
+        let dy = super::noise(n + 83) * 32. - dx * dx * 0.021;
+        let c = if dy < 4. {
+          RUST
+        } else if n % 6 == 0 {
+          STRAW
+        } else {
+          RED
+        };
+        s.rect(u + dx, v + dy, 4. + super::noise(n + 90) * 5., 5., c);
+      }
+    }
   }
   // Paper lanterns under the eaves of the machiya.
   for (x, y, r) in [

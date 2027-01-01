@@ -71,7 +71,7 @@ fn ridges(x: f64) -> [f64; 5] {
   ];
   std::array::from_fn(|k| {
     let grain = super::texture((x + 12.) * 138., k as f64) - 0.5;
-    heights[k] + grain * [0.021, 0.012, 0.005, 0.025, 0.005][k]
+    heights[k] + grain * [0.009, 0.005, 0.003, 0.009, 0.003][k]
   })
 }
 
@@ -80,7 +80,9 @@ fn draw(s: &mut Shore) {
   let (left, right) = limestone(s.side);
   s.tint(STRAW, left, 0.);
   s.tint(WOOD, right, 0.);
-  s.tint(SLATE, [104., 61., 50.], 0.);
+  s.tint(SLATE, left.map(|v| v * 0.86), 0.);
+  s.tint(RUST, right.map(|v| v * 0.85), 0.);
+  s.tint(WHITE, [235., 208., 164.], 0.);
   for (x, y, h, corner) in [
     (855., 67., 164., -51.),
     (595., 45., 254., 76.),
@@ -99,16 +101,21 @@ fn draw(s: &mut Shore) {
       let t = j as f64 * 4. / h;
       let point = |a: f64, b: f64| (x + (a - x) * t, y + h + (b - y - h) * t);
       let (a, b) = point(foot.0, foot.1);
-      let (c, d) = if j % 3 == 0 {
-        point(right, y)
-      } else {
-        point(left, y)
-      };
-      let f = super::noise(j + 33);
-      s.poly(
-        &[(a, b), (a + (c - a) * f, b + (d - b) * f), (a, b - 1.8)],
-        SLATE,
-      );
+      for (edge, ink) in [(left, SLATE), (right, RUST)] {
+        let (c, d) = point(edge, y);
+        let blocks = ((c - a).abs() / 9.).ceil() as u32;
+        for i in 0..blocks {
+          let n = j * 97 + i + x as u32;
+          if super::noise(n + 97) < 0.68 {
+            continue;
+          }
+          let f = (i as f64 + super::noise(n) * 0.88) / blocks as f64;
+          let u = a + (c - a) * f;
+          let v = b + (d - b) * f;
+          let w = (2. + super::noise(n + 51) * 12.).min((c - u).abs());
+          s.rect(if c < a { u - w } else { u }, v, w, 0.6 + super::noise(n + 401) * 1.6, ink);
+        }
+      }
     }
     if h > 250. {
       s.poly(

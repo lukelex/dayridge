@@ -144,20 +144,10 @@ fn draw(s: &mut Shore) {
     s.rect(x + 5. * r, y + 29. * r, 67. * r, 4. * r, PINE);
     s.rect(x + 54. * r, y + 37. * r, 6. * r, 15. * r, INK);
   }
-  s.poly(
-    &[
-      (248., 195.),
-      (282., 195.),
-      (297., 145.),
-      (346., 0.),
-      (226., 0.),
-      (252., 94.),
-    ],
-    INK,
-  );
+  s.poly(&[(248., 195.), (282., 195.), (297., 145.), (316., 0.), (252., 0.), (252., 94.)], INK);
   for i in 0..18 {
     let x = 251. + super::noise(i) * 24.;
-    let dx = 6. + super::noise(i + 21) * 32.;
+    let dx = -8. + super::noise(i + 21) * 26.;
     let h = 174. + super::noise(i + 38) * 14.;
     s.poly(
       &[
@@ -172,11 +162,14 @@ fn draw(s: &mut Shore) {
     );
   }
   for i in 0..32 {
-    let x = 222. + super::noise(i + 12) * 118.;
+    let x = 225. + super::noise(i + 12) * 90.;
     let h = 2. + super::noise(i + 86) * 14.;
-    s.poly(
-      &[(x - 13., 0.), (x, h), (x + 21., 0.)],
-      if i % 4 == 0 { WHITE } else { SLATE },
-    );
+    s.poly(&[(x - 13., 0.), (x, h), (x + 21., 0.)], if i % 4 == 0 { WHITE } else { SLATE });
+  }
+  for i in 1..420 {
+    let t = super::noise(i);
+    let x = 271. + (super::noise(i + 421) - 0.5) * (38. + 104. * t * t);
+    let y = (1. - t) * 74. * super::noise(i + 850);
+    s.rect(x, y, 0.8 + t * 3., 1.4, if i % 3 == 0 { WHITE } else { SLATE });
   }
 }

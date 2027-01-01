@@ -109,7 +109,7 @@ pub(super) fn paddy(x: f64, y: f64, k: usize, side: f64, grain: f64, spur: f64) 
   let contour = y + hill * 0.43 + spur * 0.071;
   let row = (contour * (46. - 14. * y) + k as f64 * 0.43).fract();
   let sun = side * offset / hill;
-  let wall = 0.09 + 0.21 * grain;
+  let wall = 0.05 + 0.24 * grain;
   let bed = 0.48 + 0.13 * sun + 0.16 * grain + 0.24 * spur;
   let lip = super::smooth((row - 0.21) * 16.) * super::smooth((1. - row) * 21.);
   let grove = super::smooth((spur - 0.66) * 5.);

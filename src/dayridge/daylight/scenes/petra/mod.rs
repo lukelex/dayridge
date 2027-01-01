@@ -94,7 +94,8 @@ fn ridges(x: f64) -> [f64; 5] {
   ];
   std::array::from_fn(|k| {
     let grain = super::texture((x + 12.) * 138., k as f64) - 0.5;
-    heights[k] + grain * [0.038, 0.043, 0.067, 0.077, 0.007][k]
+    let seam = super::texture((x + 12.) * 31., k as f64) - 0.5;
+    heights[k] + (0.46 * grain + seam) * [0.038, 0.043, 0.067, 0.077, 0.007][k]
   })
 }
 
