@@ -88,7 +88,7 @@ places! {
   Glacier => "Jökulsárlón", "Iceland", [LAKES, MOUNTAINS], true;
   Bamboo => "Arashiyama", "Japan", [FORESTS], true;
   Canyon => "Grand Canyon", "USA", [DESERTS], true;
-  Kirkjufell => "Kirkjufell", "Iceland", [MOUNTAINS, COASTS], false;
+  Kirkjufell => "Kirkjufell", "Iceland", [MOUNTAINS, COASTS, LAKES], false;
   MountBromo => "Mount Bromo", "Indonesia", [MOUNTAINS], false;
   LakeTekapo => "Lake Tekapo", "New Zealand", [LAKES, MOUNTAINS, FORESTS], false;
   Provence => "Valensole", "Provence, France", [FORESTS], true, "Valensole, France";

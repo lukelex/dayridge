@@ -135,7 +135,7 @@ impl Shore {
     let (bounds, draw) = terrain.landscape().render.landmark?;
     let (x, width, height, bottom) = bounds;
     let margin = match terrain {
-      Terrain::Bagan | Terrain::Meteora => (800. * (view.span - 1.)).clamp(0., 1500.),
+      Terrain::Bagan => (800. * (view.span - 1.)).clamp(0., 1500.),
       Terrain::Santorini => (800. * (view.span - 1.)).clamp(0., 340.),
       _ => 0.,
     };
@@ -143,8 +143,8 @@ impl Shore {
     let left = ((x - margin - 1600. * view.left) * scale).round() as isize;
     // Full-width vegetation would otherwise take almost 3 MiB at 4K.
     // Keep at least the 1080p detail on 4K screens. GroundShadow uses
-    // native column indices, so limit this to these two unprojected masks.
-    let shift = u32::from(matches!(terrain, Terrain::Bagan | Terrain::Meteora)
+    // native column indices, so only downsample Bagan's unprojected mask.
+    let shift = u32::from(terrain == Terrain::Bagan
       && scale >= 1.5 && (width + 2. * margin) * height * scale * scale > 3_000_000.);
     let scale = scale / (1 << shift) as f64;
     let width = ((width + 2. * margin) * scale).ceil() as usize;

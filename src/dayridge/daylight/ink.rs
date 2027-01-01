@@ -24,6 +24,8 @@ pub(super) struct Canvas {
   pub opacity: f64,
   local: Transform,
   shapes: Vec<Shape>,
+  // Plants often reuse the same few outlines with different transforms.
+  outlines: Vec<(String, Path)>,
 }
 
 impl Canvas {
@@ -40,6 +42,7 @@ impl Canvas {
       opacity: 1.,
       local: Transform::identity(),
       shapes: vec![],
+      outlines: vec![],
     }
   }
 
@@ -60,6 +63,9 @@ impl Canvas {
   }
 
   pub fn ramp(&mut self, a: Color, b: Color, d: &str) {
+    if let Some((_, path)) = self.outlines.iter().rev().find(|(key, _)| key == d) {
+      return self.place(a, b, path.clone());
+    }
     let mut p = PathBuilder::new();
     for seg in SimplifyingPathParser::from(d) {
       match seg.expect("invalid landscape path") {
@@ -72,7 +78,13 @@ impl Canvas {
         ClosePath => p.close(),
       }
     }
-    self.fill(a, b, p);
+    if let Some(path) = p.finish() {
+      if self.outlines.len() == 12 {
+        self.outlines.remove(0);
+      }
+      self.outlines.push((d.to_owned(), path.clone()));
+      self.place(a, b, path);
+    }
   }
 
   pub fn oval(&mut self, color: Color, x: f64, y: f64, rx: f64, ry: f64) {
@@ -81,13 +93,15 @@ impl Canvas {
       resvg::tiny_skia::Rect::from_xywh((x - rx) as f32, (y - ry) as f32, (2. * rx) as f32, (2. * ry) as f32)
         .unwrap();
     p.push_oval(rect);
-    self.fill(color, color, p);
+    if let Some(path) = p.finish() {
+      self.place(color, color, path);
+    }
   }
 
-  fn fill(&mut self, a: Color, b: Color, path: PathBuilder) {
+  fn place(&mut self, a: Color, b: Color, path: Path) {
     let scale = self.scale as f32;
     let t = self.local.post_translate(-self.left as f32, -self.top as f32).post_scale(scale, scale);
-    let Some(path) = path.finish().and_then(|p| p.transform(t)) else { return };
+    let Some(path) = path.transform(t) else { return };
     let r = path.bounds();
     if r.right() <= 0. || r.left() >= self.width as f32 || r.bottom() <= 0. || r.top() >= self.height as f32 {
       return;
@@ -169,8 +183,35 @@ impl Shape {
       let k = ((y + j) as f64 + 0.5 - bounds.top() as f64) / bounds.height() as f64;
       let rgb = mix(a, b, k.clamp(0., 1.)).map(|v| (v + 0.5) as u8);
       let start = (y + j - top) * stride + x * 3;
-      let pixels = strip[start..].chunks_exact_mut(3);
-      for ((&coverage, out), peak) in row.iter().zip(pixels).zip(&mut skyline[x..]) {
+      let mut pos = 0;
+      while pos < width {
+        // Interior spans dominate large opaque slopes. Keep the per-pixel
+        // blend for their antialiased boundaries and translucent weather.
+        if pos + 16 <= width {
+          let span = &row[pos..pos + 16];
+          if span == [0; 16] {
+            pos += 16;
+            continue;
+          }
+          if alpha == 256 && span == [255; 16] {
+            let i = start + pos * 3;
+            for out in strip[i..i + 48].chunks_exact_mut(3) {
+              out.copy_from_slice(&rgb);
+            }
+            if record {
+              for peak in &mut skyline[x + pos..x + pos + 16] {
+                *peak = (*peak).min(y + j);
+              }
+            }
+            pos += 16;
+            continue;
+          }
+        }
+        let coverage = row[pos];
+        let i = start + pos * 3;
+        let out = &mut strip[i..i + 3];
+        let peak = &mut skyline[x + pos];
+        pos += 1;
         if coverage == 0 {
           continue;
         }

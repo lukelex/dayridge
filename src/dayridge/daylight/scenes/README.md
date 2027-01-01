@@ -3,7 +3,8 @@
 For new scenes and revisions, follow the [scene realism review](../../AGENTS.md#review-each-scene-for-realism)
 and [visual comparison checklist](../../AGENTS.md#verify-before-handing-off).
 
-Start with [Alpine Lake](alpine-lake/mod.rs) for a new procedural scene.
+See [Alpine Lake](alpine-lake/mod.rs) and its [illustration](alpine-lake/illustration.rs)
+for an example of a painted scene.
 Define `LANDSCAPE` in the scene module and append its entry to `landscapes!`
 in the [renderer](../../daylight.rs) to preserve existing gallery slots.
 Alpine Lake keeps its empty protocol ID.
@@ -33,7 +34,15 @@ Alpine Lake keeps its empty protocol ID.
 
 ## Drawing the scene
 
-- `ridges(x)` returns five heights, far to near, measured down from the top.
+- Register `illustration.rs` in `paintings!` in [paint.rs](../paint.rs).
+  In `land`, draw the far shore and everything that should appear in the
+  reflection. Extend the opaque backdrop across panoramas and cover the
+  frame from y=565 to the waterline or bottom in the 1600×900 drawing.
+  The renderer records the silhouette for lighting, fog and snow.
+  In `near`, add boats, branches and other foreground details after
+  reflections. Reset local transforms before returning from either layer.
+- For layered terrain such as Tuscany's fields and the Grand Canyon's mesas,
+  `ridges(x)` returns five heights, far to near, measured down from the top.
   Panoramas sample outside `0..=1`. Continue the profile or use `terrain::extend`.
 - Override the fields you need in `Render` and inherit `..super::Render::DEFAULT`.
   Each `layers` entry gives the material, shadow color and sunlit color for

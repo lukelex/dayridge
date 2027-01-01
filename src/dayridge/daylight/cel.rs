@@ -62,7 +62,7 @@ impl Light {
   }
 }
 
-// These two scenes use drawn silhouettes. Paint the distant layers first,
+// These scenes use drawn silhouettes. Paint the distant layers first,
 // then reflect them before adding boats and the frame-relative foreground.
 pub(super) fn coast(
   p: &mut Canvas,
@@ -81,7 +81,9 @@ pub(super) fn coast(
   bow: f64,
 ) {
   p.record = true;
-  if terrain == Terrain::Fuji {
+  if terrain == Terrain::Meteora {
+    meteora::draw(p, l);
+  } else if terrain == Terrain::Fuji {
     fuji::draw(p, l, r.pack.map_or(l.settled, |pack| pack.sheltered), inversion);
   } else {
     bora_bora::draw(p, l);
@@ -138,6 +140,9 @@ pub(super) fn coast(
         }
       }
     });
+  }
+  if terrain == Terrain::Meteora {
+    return; // The wooded valley fills the frame down to the bottom.
   }
   let glint = power * visibility;
   if terrain == Terrain::Fuji {

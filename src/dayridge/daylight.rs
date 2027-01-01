@@ -7,6 +7,7 @@ mod catalogue;
 pub use catalogue::catalogue;
 mod cel;
 mod ink;
+mod paint;
 mod clouds;
 mod fog;
 mod lightning;
@@ -1466,11 +1467,14 @@ fn paint_frame<const ART: bool>(
     paint_photo(r, path, w, h, gain, &weather, air, ice)?;
     return Ok(alt);
   }
-  let ridges: Vec<[f64; 5]> = (0..w)
-    .map(|col| terrain.ridges(view.x(col as f64 / w as f64)))
-    .collect();
+  let painting = paint::scene(terrain);
+  let painted = painting.is_some() && render.painter == Painter::Relief;
+  let mut ridges: Vec<[f64; 5]> = if painted {
+    Vec::new()
+  } else {
+    (0..w).map(|col| terrain.ridges(view.x(col as f64 / w as f64))).collect()
+  };
   let shore = terrain.shore();
-  let shelter = water_shade(terrain, &ridges, view.span, alt, hour, cover);
   let shade_strength = smooth(alt / 8.) * smooth(1. - cover / 0.88);
   let moonlight = lunar * night;
   let moonbow = if falls {
@@ -1494,7 +1498,7 @@ fn paint_frame<const ART: bool>(
   };
   // Low mist pools toward the shore, above the nearest ridges. Its shape
   // is stable between the same slow ambient updates as the other mist.
-  let fog_centers: Vec<_> = if weather.fog > 0. {
+  let fog_centers = |ridges: &[[f64; 5]]| if weather.fog > 0. {
     ridges
       .iter()
       .enumerate()
@@ -1522,11 +1526,16 @@ fn paint_frame<const ART: bool>(
   };
   let season = &light.season;
   let bank = (0..rows).find(|&row| view.y(row as f64 / h as f64) > shore).unwrap_or(rows);
-  let drawn = matches!(terrain, Terrain::Fuji | Terrain::Lagoon);
+  let drawn = matches!(terrain, Terrain::Fuji | Terrain::Lagoon | Terrain::Meteora);
   let center = (light_x * w as f64, if alt > 0. { sun_y } else { moon.y * sky_scale } * h as f64);
   let power = if alt > 0. { direct * smooth(alt / 5.) } else { moonlight * smooth(-alt / 7.) };
   let mut bottom = bank;
-  if !drawn {
+  if painting.is_some() || terrain == Terrain::Meteora {
+    // Each painted backdrop covers the entire frame below the horizon.
+    let horizon = if terrain == Terrain::Meteora { 440. } else { 565. };
+    bottom = bottom.min(((horizon - canvas.top) * canvas.scale).ceil() as usize);
+  }
+  if !drawn && painting.is_none() {
     bottom = 0;
     for (edge, heights) in canvas.skyline.iter_mut().zip(&ridges) {
       let y = heights.iter().copied().fold(1., f64::min);
@@ -1544,14 +1553,44 @@ fn paint_frame<const ART: bool>(
   if drawn {
     cel::coast(&mut canvas, terrain, r, &light, &view, bank, center, alt, power, open,
       &ambient, cloud_shadow.as_ref(), inversion, bow);
-    cel::weather(&mut canvas, &view, bank, &weather, air, ice, &fog_centers);
+    cel::weather(&mut canvas, &view, bank, &weather, air, ice, &fog_centers(&ridges));
     publish(r, path, w, h, canvas.data, terrain, r.scheduled)?;
     return Ok(alt);
   }
   let shore_art = shore::Shore::new(terrain, &view, width, gain, daylight, side, season.winter);
+  // Paint into the sky buffer itself. Keep a single contour per column
+  // for the weather pass and for sampling the light above the water.
+  if let Some((paint, _)) = painting {
+    canvas.record = true;
+    paint(&mut paint::Brush::new(&mut canvas, &light));
+    canvas.record = false;
+    let end = if painted {
+      bank
+    } else {
+      // No background is visible below the lowest foreground crest.
+      let lowest = ridges.iter().map(|r| r[2].min(r[3]).min(r[4])).fold(0., f64::max);
+      bank.min(((lowest * 900. - canvas.top) * canvas.scale).ceil() as usize + 1)
+    };
+    canvas.draw(end);
+    // The farm and canyon have their own detailed foreground painters.
+    if painted {
+      // One painted silhouette replaces the five procedural relief layers.
+      ridges = canvas.skyline.iter().map(|&y| [view.y(y as f64 / rows as f64); 5]).collect();
+    } else {
+      for (edge, heights) in canvas.skyline.iter_mut().zip(&ridges) {
+        let y = heights[2..].iter().copied().fold(1., f64::min);
+        *edge = (*edge).min(((1. - (1. - y) / view.height) * h as f64).ceil() as usize);
+      }
+    }
+  }
+  let fog_centers = fog_centers(&ridges);
+  let shelter = water_shade(terrain, &ridges, view.span, alt, hour, cover);
   let surface_moon = alt <= 0. && moon_trail(terrain, 0.) > 0.;
   let exposed_disc = if power > 0. {
-    open * disc_clearance(&ridges, &view, center, rows, shore_art.as_ref(), rgba)
+    let contour = painting.filter(|_| !painted).map(|_| {
+      canvas.skyline.iter().map(|&y| [view.y(y as f64 / rows as f64); 5]).collect::<Vec<_>>()
+    });
+    open * disc_clearance(contour.as_deref().unwrap_or(&ridges), &view, center, rows, shore_art.as_ref(), rgba)
   } else {
     0.
   };
@@ -1597,7 +1636,7 @@ fn paint_frame<const ART: bool>(
     vec![]
   };
   // Snow retention uses direct exposure, before we account for ambient shade.
-  if effects.occlusion && render.painter == Painter::Relief {
+  if effects.occlusion && render.painter == Painter::Relief && !painted {
     sunlight.occlude(&ridges, &view, render.haze_by_layer);
   }
   let base = mix([8., 16., 34.], season.base(terrain.base()), daylight);
@@ -1692,7 +1731,7 @@ fn paint_frame<const ART: bool>(
   // Reflect the other scenes in place, before the precipitation pass.
   let mirror = shore < 1. && !ART;
   let split = if mirror { bank } else { rows };
-  let surface_weather = !mirror && (weather.cover > 0. || weather.fog > 0.);
+  let surface_weather = !mirror && painting.is_none() && (weather.cover > 0. || weather.fog > 0.);
   // The sky is already complete. Only start the land pass at the highest
   // occupied row, allowing for a landmark that rises above the ridges.
   let first = if !ART && !surface_weather && mist.is_empty()
@@ -1879,6 +1918,23 @@ fn paint_frame<const ART: bool>(
       });
       let mut terrain_mist = render.mist.row(terrain_v, water, gain, ambient.mist);
       let mut cloud_row = cloud_shadow.as_ref().map(|s| s.row(terrain_v, view.span, width));
+      // On clear days only the indexed landmarks remain to be composited.
+      // Don't shade every pixel of finished vector artwork a second time.
+      if painted && !water && !low_mist && !band && !snowy && shaft == 0. && bow == 0.
+        && damp == 0. && cloud_row.is_none() && terrain_mist.is_none()
+      {
+        if let Some(art) = &shore_art {
+          for (col, out) in line.chunks_exact_mut(3).enumerate() {
+            if let Some(c) = art.sample(col, terrain_v) {
+              out.copy_from_slice(&c.map(|v| v as u8));
+            }
+          }
+        }
+        if let Some(shadow) = &ground_shadow {
+          shadow.paint(line, scene_y);
+        }
+        continue;
+      }
       let mut mist_line = texture_line(scene_y * 34.);
       let art_y = scene_y.max(0.);
       let pillar_haze = mix(top, horizon, smooth(y / 0.63));
@@ -1925,7 +1981,14 @@ fn paint_frame<const ART: bool>(
             terrain_v
           };
           let ink = shore_art.as_ref().and_then(|art| art.sample(col, surface));
-          let ridge = if opaque || ink.is_some() { None } else {
+          let ridge = if opaque || ink.is_some() { None } else if painting.is_some() {
+            if render.painter != Painter::Relief {
+              heights.iter().rposition(|height| surface >= *height).filter(|&k| k >= 2)
+                .or_else(|| (row >= canvas.skyline[col]).then_some(0))
+            } else {
+              (row >= canvas.skyline[col]).then_some(2)
+            }
+          } else {
             heights.iter().rposition(|height| surface >= *height)
           };
           ground = !water && ridge.is_some();
@@ -1948,9 +2011,17 @@ fn paint_frame<const ART: bool>(
             }
             // Even the illustrated foregrounds sit in the same layered atmosphere.
             if let Some(k) = ridge {
-              let depth = surface - heights[k];
+              let depth = if painted {
+                (row - canvas.skyline[col]) as f64 * view.height / rows as f64
+              } else { surface - heights[k] };
               let world_x = view.x(x);
-              c = if let Some(shade) = &mut fields {
+              c = if painting.is_some() && (render.painter == Painter::Relief || k < 2) {
+                let paint = std::array::from_fn(|k| out[k] as f64);
+                match &mut terrain_mist {
+                  Some(sample) => sample(paint, k, world_x, surface),
+                  None => paint,
+                }
+              } else if let Some(shade) = &mut fields {
                 shade(world_x, k, depth)
               } else if let Some(shade) = &mut mesas {
                 shade(col, world_x, k)
@@ -1961,7 +2032,7 @@ fn paint_frame<const ART: bool>(
                   None => color,
                 }
               };
-              if snowy && depth < 0.039 {
+              if snowy && depth >= 0. && depth < 0.039 {
                 let (cover, falloff) = snow_cover[col][k];
                 let cap = smooth((0.71 - depth * f64::from(falloff)) * 5.);
                 c = mix(c, ice, f64::from(cover) * cap);
@@ -2109,7 +2180,11 @@ fn paint_frame<const ART: bool>(
       paint_rows(start + bank, chunk, land)
     });
   }
-  if mirror {
+  if let Some((_, foreground)) = painting {
+    foreground(&mut paint::Brush::new(&mut canvas, &light));
+    canvas.draw(rows);
+  }
+  if mirror || painting.is_some() {
     cel::weather(&mut canvas, &view, bank, &weather, air, ice, &fog_centers);
   }
   drop(shore_art);
