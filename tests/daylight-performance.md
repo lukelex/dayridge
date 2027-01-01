@@ -98,6 +98,14 @@ binaries are identical. Add new conditional effects to both checks.
 
 ## Idle callbacks and energy
 
+The benchmark compares QML timers and scheduling gates against the fixed
+reference. It excludes one 833 ms **Play day** timer after checking its
+`running: playback.playing` binding, stopped default, click handler and
+stop paths. It also accepts the gallery debounce guard that skips work
+during playback. This is a source check; other timers still have to match.
+The wallpaper plugin is checked in Quickshell or, after its move, in
+`pickbolt/plugins/Wallpapers.qml`. A missing plugin fails the check.
+
 The original dotfiles CI separately runs
 `node --test "$DAYRIDGE_DOTFILES/linux/config/quickshell/tests/daylight-idle.cjs"`
 with Quickshell installed.

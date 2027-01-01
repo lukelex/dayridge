@@ -300,12 +300,79 @@ fn checkout(root: &Path, revision: &str) -> PathBuf {
   }
 }
 
+// Remove exactly one reviewed interactive timer. Leave all other timer
+// bodies and scheduled properties in the historical comparison.
+fn check_preview(player: &str, gallery: &str) -> bool {
+  player.contains("propertyboolplaying:falsepropertyint")
+    && player.contains("onCurrentChanged:if(!current)stop()functionstop(){playing=false")
+    && player.contains(concat!(
+      "functionstart(){if(!allowed||busy||!browser.request||!browser.selectedFrame||",
+      "browser.request!==browser.loaded)returnoriginal=browser.request",
+      "source=browser.scenehour=0playing=truenext()}"
+    ))
+    && player.contains("if(hour===24){stop();return}")
+    && player.matches("playing=").count() == 2
+    && player.matches("start(").count() == 1
+    && player.contains(PREVIEW)
+    && gallery.contains("onClicked:{if(playback.playing)playback.stop()elseplayback.start()}")
+    && gallery.matches("playback.start").count() == 1
+    && !gallery.contains("playback.playing=")
+}
+
+const PREVIEW: &str = "Timer{running:playback.playinginterval:833repeat:trueonTriggered:playback.next()}";
+
+#[test]
+fn preview_requires_a_click_and_stops_with_playback() {
+  let player = concat!(
+    "propertyboolplaying:falsepropertyinthour:0",
+    "onCurrentChanged:if(!current)stop()functionstop(){playing=false}",
+    "functionstart(){if(!allowed||busy||!browser.request||!browser.selectedFrame||",
+    "browser.request!==browser.loaded)returnoriginal=browser.request",
+    "source=browser.scenehour=0playing=truenext()}",
+    "functionnext(){if(hour===24){stop();return}}",
+    "Timer{running:playback.playinginterval:833repeat:trueonTriggered:playback.next()}"
+  );
+  let gallery = "onClicked:{if(playback.playing)playback.stop()elseplayback.start()}";
+  assert!(check_preview(player, gallery));
+  for (from, to) in [
+    ("playing:false", "playing:true"),
+    ("playing=false", "playing=true"),
+    ("running:playback.playing", "running:true"),
+    ("stop();return", "return"),
+  ] {
+    assert!(!check_preview(&player.replace(from, to), gallery));
+  }
+  assert!(!check_preview(player, &format!("{gallery}Component.onCompleted:playback.start()")));
+
+  let tmp = tempfile::tempdir().unwrap();
+  let dir = tmp.path();
+  fs::create_dir(dir.join("plugins")).unwrap();
+  fs::write(dir.join("plugins/Wallpapers.qml"), "Timer { interval: 60000 }").unwrap();
+  let path = dir.join("DaylightGallery.qml");
+  let debounce = "Timer{onTriggered:{if(!gallery.request||samples.running||viewer.visible)return}}";
+  fs::write(&path, debounce).unwrap();
+  let baseline = timers(dir);
+  fs::write(&path, format!("{gallery}{}", debounce.replace(")return", "||playback.playing)return"))).unwrap();
+  fs::write(dir.join("DaylightPlayback.qml"), player).unwrap();
+  assert_eq!(timers(dir), baseline);
+  fs::write(dir.join("DaylightPlayback.qml"), format!("{player}{PREVIEW}")).unwrap();
+  assert_ne!(timers(dir), baseline);
+  fs::write(dir.join("DaylightPlayback.qml"), player).unwrap();
+  fs::write(dir.join("plugins/Wallpapers.qml"), "Timer { interval: 1000 }").unwrap();
+  assert_ne!(timers(dir), baseline);
+}
+
 fn timers(dir: &Path) -> Vec<String> {
   let mut blocks = vec![];
+  let preview = dir.join("DaylightPlayback.qml").exists();
   let files = fs::read_dir(dir)
     .unwrap()
     .map(|entry| entry.unwrap().path());
-  for path in files.chain([dir.join("plugins/Wallpapers.qml")]) {
+  let mut plugin = dir.join("plugins/Wallpapers.qml");
+  if !plugin.exists() {
+    plugin = dir.join("../pickbolt/plugins/Wallpapers.qml");
+  }
+  for path in files.chain([plugin]) {
     let name = path.file_name().unwrap().to_str().unwrap();
     if !name.ends_with(".qml") || !(name.starts_with("Wallpaper") || name.starts_with("Daylight")) {
       continue;
@@ -317,7 +384,19 @@ fn timers(dir: &Path) -> Vec<String> {
     {
       blocks.push(line.trim().into());
     }
-    let compact: String = source.split_whitespace().collect();
+    let mut compact: String = source.split_whitespace().collect();
+    if name == "DaylightPlayback.qml" {
+      let gallery = fs::read_to_string(dir.join("DaylightGallery.qml")).unwrap();
+      let gallery: String = gallery.split_whitespace().collect();
+      assert!(check_preview(&compact, &gallery), "review preview timer and playback lifecycle");
+      compact = compact.replacen(PREVIEW, "", 1);
+    } else if preview && name == "DaylightGallery.qml" {
+      compact = compact.replacen(
+        "if(!gallery.request||samples.running||viewer.visible||playback.playing)return",
+        "if(!gallery.request||samples.running||viewer.visible)return",
+        1,
+      );
+    }
     for timer in compact.split("Timer{").skip(1) {
       let mut depth = 1;
       for (i, c) in timer.char_indices() {
