@@ -67,8 +67,9 @@ export DAYRIDGE_DOTFILES="$HOME/dotfiles"
 cargo test --locked --lib daylight_budget -- --ignored --nocapture
 ```
 
-The command checks all daily schedules and samples six render cases per
-reference. Stop on a clean smoke run. Only a confirmed render budget breach
+The command checks all daily schedules and renders one representative case
+per scene per distinct reference. Add a smoke case for every new scene.
+Stop on a clean smoke run. Only a confirmed render budget breach
 triggers the rest of the matrix automatically. Report the scope tested.
 
 - Compare separately against the preceding revision and the fixed dotfiles

@@ -101,6 +101,8 @@ fn weather_cases(source: &str) -> Vec<(&'static str, serde_json::Value, &'static
     }
     "scene:tuscany" | "scene:highlands" | "scene:provence" | "scene:serengeti"
     | "scene:white-sands" | "scene:banaue" => add("cloud-shadow", -4, "cloud-sun", 20, ""),
+    "scene:golden-gate" => add("fog", -4, "cloud-fog", 12, ""),
+    "scene:iguazu" => add("rainbow", -6, "sun", 21, "cloud-rain"),
     "scene:milford" => {
       add("mist", -4, "sun", 7, "cloud-fog");
       add("rainbow", -6, "sun", 15, "cloud-rain");
@@ -175,7 +177,7 @@ fn weather_cases_activate_the_expected_effects() {
       count += 1;
     }
   }
-  assert_eq!(count, 20);
+  assert_eq!(count, 22);
 }
 
 // Read only at replay boundaries. This includes the display and every other
@@ -394,31 +396,89 @@ fn cumulative_limits_do_not_compound() {
   )]));
 }
 
-// Sample each lighting preset, a weather transition and all three sizes.
-const SMOKE: [(&str, u32, &str); 6] = [
+const LIGHTING: [(&str, i64); 5] = [
+  ("dawn", 1773986400000),
+  ("dusk", 1774029600000),
+  ("noon", 1782043200000),
+  ("night", 1713916800000),
+  ("winter", 1713916800000),
+];
+
+// One render per landscape in gallery order. Prefer conditions that exercise
+// the scene's distinctive materials, weather, reflections or lit landmarks.
+const SMOKE: &[(&str, u32, &str)] = &[
   ("", 1920, "noon"),
+  ("scene:anse", 3840, "noon"),
+  ("scene:sossusvlei", 5120, "dusk"),
+  ("scene:iguazu", 3840, "rainbow"),
+  ("scene:zhangjiajie", 1920, "dawn"),
+  ("scene:lofoten", 3840, "aurora"),
   ("scene:fuji", 1920, "snow"),
-  ("scene:lofoten", 3840, "night"),
-  ("scene:grand-canyon", 3840, "dawn"),
-  ("scene:geiranger", 5120, "winter"),
+  ("scene:reynisfjara", 5120, "dusk"),
+  ("scene:bora-bora", 3840, "night"),
+  ("scene:dolomites", 1920, "dawn"),
+  ("scene:milford", 5120, "mist"),
+  ("scene:highlands", 3840, "cloud-shadow"),
   ("scene:tuscany", 5120, "dusk"),
+  ("scene:patagonia", 3840, "winter"),
+  ("scene:algonquin", 1920, "winter"),
+  ("scene:geiranger", 5120, "winter"),
+  ("scene:jokulsarlon", 1920, "aurora"),
+  ("scene:arashiyama", 1920, "noon"),
+  ("scene:grand-canyon", 3840, "dawn"),
+  ("scene:kirkjufell", 5120, "aurora"),
+  ("scene:mount-bromo", 1920, "inversion"),
+  ("scene:lake-tekapo", 5120, "night"),
+  ("scene:provence", 3840, "cloud-shadow"),
+  ("scene:white-sands", 1920, "cloud-shadow"),
+  ("scene:kilauea", 3840, "night"),
+  ("scene:monument-valley", 5120, "dusk"),
+  ("scene:serengeti", 5120, "cloud-shadow"),
+  ("scene:cappadocia", 1920, "dawn"),
+  ("scene:salar-de-uyuni", 5120, "dusk"),
+  ("scene:mont-saint-michel", 3840, "night"),
+  ("scene:bagan", 5120, "dawn"),
+  ("scene:santorini", 1920, "dusk"),
+  ("scene:ha-long-bay", 5120, "dawn"),
+  ("scene:moraine-lake", 3840, "winter"),
+  ("scene:meteora", 1920, "dusk"),
+  ("scene:kyoto", 1920, "night"),
+  ("scene:neuschwanstein", 3840, "winter"),
+  ("scene:banaue", 5120, "cloud-shadow"),
+  ("scene:gasadalur", 1920, "dusk"),
+  ("scene:kinderdijk", 5120, "dawn"),
+  ("scene:venice", 3840, "dusk"),
+  ("scene:giza", 1920, "dusk"),
+  ("scene:glenfinnan", 5120, "dawn"),
+  ("scene:hong-kong", 3840, "night"),
+  ("scene:chongqing", 3840, "night"),
+  ("scene:angkor-wat", 1920, "dawn"),
+  ("scene:great-wall", 5120, "dawn"),
+  ("scene:petra", 1920, "dusk"),
+  ("scene:golden-gate", 3840, "fog"),
+  ("scene:shirakawa-go", 3840, "winter"),
+  ("scene:rio-de-janeiro", 5120, "dusk"),
+  ("scene:tigers-nest", 1920, "dawn"),
 ];
 
 #[test]
-fn smoke_cases_exist() {
-  for (source, width, case) in SMOKE {
-    assert!(super::super::SCENES.contains(&source), "{source}");
-    assert!(SIZES.iter().any(|&(w, _)| w == width));
-    assert!(
-      matches!(case, "noon" | "night" | "dawn" | "winter" | "dusk")
-        || weather_cases(source).iter().any(|c| c.0 == case)
-    );
+fn smoke_covers_every_scene_once() {
+  for source in super::super::SCENES {
+    let mut selected = SMOKE.iter().filter(|entry| entry.0 == source);
+    let &(_, width, case) = selected.next().unwrap_or_else(|| panic!("missing smoke case: {source}"));
+    assert!(selected.next().is_none(), "duplicate smoke case: {source}");
+    assert!(SIZES.iter().any(|&(w, _)| w == width), "{source}: invalid width {width}");
+    let matches = LIGHTING.iter().filter(|c| c.0 == case).count()
+      + weather_cases(source).iter().filter(|c| c.0 == case).count();
+    assert_eq!(matches, 1, "{source}: expected one fixture for {case}");
   }
+  assert_eq!(SMOKE.len(), super::super::SCENES.len(), "unknown smoke scene");
 }
 
 #[test]
 #[ignore = "build historical releases and enforce the Daylight performance budget"]
 fn daylight_budget() {
+  smoke_covers_every_scene_once();
   daylight_budget_daily_frames();
   weather_cases_activate_the_expected_effects();
   let temp = tempfile::tempdir().unwrap();
@@ -540,13 +600,7 @@ fn compare(
             "scheduled":true, "preview":false, "showPlace":"bottom-right"
           }), ""));
         }
-        for (case, time) in [
-          ("dawn", 1773986400000_i64),
-          ("dusk", 1774029600000),
-          ("noon", 1782043200000_i64),
-          ("night", 1713916800000),
-          ("winter", 1713916800000),
-        ] {
+        for (case, time) in LIGHTING {
           let mut request = json!({
             "source":source, "time":time, "latitude":0, "longitude":0,
             "scheduled":true, "preview":false

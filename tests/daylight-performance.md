@@ -18,11 +18,14 @@ optimized before shipping if the combined cost exceeds the fixed limit.
 Historical builds come from Git archives, so `DAYLIGHT_BASELINE` and
 `DAYLIGHT_BIN` cannot override the gate.
 
-The command starts with six smoke cases per distinct comparison:
-Alpine Lake at noon and Fuji with accumulating snow at 1080p, Lofoten
-at night and Grand Canyon at dawn at 4K, Geiranger in winter and Tuscany
-at dusk at 5120×1440. A passing sample ends the run. It does not certify
-unsampled scenes or effects. Only a breach after the confirmation passes
+The command samples one representative render per scene per distinct
+reference, distributing the gallery across all three resolutions. For example,
+it checks Fuji with accumulating snow at 1080p, Chongqing at night at 4K
+and the Great Wall at dawn at 5120×1440. Add each new scene to `SMOKE` in
+`src/dayridge/daylight/bench/budget.rs` with a lighting or weather fixture
+that exercises its distinctive effects. Ordinary tests and the benchmark
+reject missing, duplicate and invalid selections. A passing sample ends the
+run and covers only the selected conditions. Only a breach after the confirmation passes
 runs the remaining cases, reusing the builds and retaining smoke failures.
 Build errors and failed schedule or fixture checks fail directly.
 
@@ -73,7 +76,7 @@ For missing waterfronts (Chongqing, Angkor Wat, Golden Gate and Rio de
 Janeiro), use Geiranger. Compare the Great Wall and Shirakawa-go with
 Tuscany, Petra with Grand Canyon and Tiger's Nest with the Dolomites.
 
-The same thresholds apply separately to 20 additional scene and weather
+The same thresholds apply separately to 22 additional scene and weather
 combinations at all three resolutions:
 
 | Scene | Conditions |
@@ -81,6 +84,8 @@ combinations at all three resolutions:
 | Alpine Lake | Fog, morning inversion, clearing clouds |
 | Fuji | Lightning, accumulating snow, sun pillar |
 | Milford Sound | Mist after fog, rainbow after rain |
+| Iguazú Falls | Rainbow after rain |
+| Golden Gate Bridge | Morning fog |
 | Bora Bora | Rain, increasing cloud cover |
 | Tuscany, Scottish Highlands, Provence, Serengeti, White Sands and Banaue | Morning shadows under broken clouds |
 | Lofoten, Jökulsárlón and Kirkjufell | Active aurora in each scene |

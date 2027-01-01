@@ -35,7 +35,7 @@ Compare the composition with the [README](../README.md). Its preview is
 a resized JPEG, so use two full PNGs for pixel comparisons. Renderer changes
 also need the [scene checks](../src/dayridge/AGENTS.md) and
 [performance tests](../tests/daylight-performance.md). The benchmark checks
-all schedules and six render cases per reference. A confirmed regression
+all schedules and one representative render per scene per distinct reference. A confirmed regression
 automatically runs the rest of the matrix. The fixed historical
 comparison needs the original [dotfiles history](../HISTORY.md).
 
