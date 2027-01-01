@@ -93,6 +93,31 @@ fn place_label_follows_corner_and_overrides_preferences() {
 }
 
 #[test]
+fn cloud_shadows_leave_the_open_sky_unchanged() {
+  let temp = tempfile::tempdir().unwrap();
+  for scene in ["serengeti", "provence", "white-sands"] {
+    let render = |flag: &str| {
+      let out = cli(temp.path())
+        .args(["render", scene, "view.png", "--size", "640x360", "--at", "2026-06-21T08:00:00Z",
+          "--location", "45,0", "--weather", "cloud-sun", flag, "cloud-shadow"])
+        .output().unwrap();
+      assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+      let mut reader = png::Decoder::new(fs::File::open(temp.path().join("view.png")).unwrap())
+        .read_info().unwrap();
+      let mut data = vec![0; reader.output_buffer_size()];
+      let info = reader.next_frame(&mut data).unwrap();
+      data.truncate(info.buffer_size());
+      data
+    };
+    let on = render("--enable-effect");
+    let off = render("--disable-effect");
+    let third = on.len() / 3;
+    assert!(on[..third] == off[..third], "{scene} sky changed");
+    assert!(on[2 * third..] != off[2 * third..], "{scene} ground unchanged");
+  }
+}
+
+#[test]
 fn every_effect_can_be_switched_individually() {
   let temp = tempfile::tempdir().unwrap();
   for (effect, time, weather) in [

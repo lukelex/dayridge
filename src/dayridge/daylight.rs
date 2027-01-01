@@ -1675,10 +1675,15 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   let moon_sky = moonlight > 0. && alt <= -5. && weather.fog == 0.
     && weather.rain == 0. && !weather.snow && aurora.is_empty();
   // Opt in where the skyline has no additional effects such as Fuji's flare.
-  let dry = cover == 0. && weather.fog == 0. && weather.rain == 0.
+  let simple_sky = weather.fog == 0. && weather.rain == 0.
     && !weather.snow && aurora.is_empty() && pillar == 0. && bow == 0. && storm.is_none();
+  let dry = cover == 0. && simple_sky;
+  // These open plains have broad skies with no extra skyline effects.
+  // Keep the sky identical when the terrain shadow override is toggled.
+  let broken_sky = matches!(terrain, Terrain::Serengeti | Terrain::Provence | Terrain::WhiteSands)
+    && simple_sky && alt > 0. && cover > 0. && cover < 0.88;
   let dry_sky = rgba.is_some() && dry;
-  let spans = CLEARING || moon_sky || (render.sky_spans && dry);
+  let spans = CLEARING || moon_sky || broken_sky || (render.sky_spans && dry);
   let sky_top: Vec<_> = if spans && rgba.is_none() && pixels.is_none() {
     ridges
       .iter()
