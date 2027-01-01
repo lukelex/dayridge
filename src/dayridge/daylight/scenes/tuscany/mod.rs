@@ -312,7 +312,7 @@ impl Scene {
   pub(super) fn row(&self, y: f64) -> impl FnMut(f64, usize, f64) -> Color + '_ {
     let y = y * 900.;
     let (lane, radius) = road(y);
-    let mut shadows = [(0., 0., 0.); CYPRESSES.len()];
+    let mut shadows = [(0., 0., 0.); CYPRESSES.len() + FARM.len()];
     let (mut left, mut right) = (f64::INFINITY, f64::NEG_INFINITY);
     let mut count = 0;
     for &(cx, foot, h, r) in CYPRESSES {
@@ -323,6 +323,20 @@ impl Scene {
         let contact = 0.22 * smooth(1. - (y - foot).abs() / (0.035 * h));
         let opacity = contact + self.shadow.strength * (0.54 - 0.24 * t);
         shadows[count] = (center, width, opacity);
+        left = left.min(center - width);
+        right = right.max(center + width);
+        count += 1;
+      }
+    }
+    // The roofs and cypresses share a hillside. Merge overlapping spans
+    // by maximum opacity below so the farmhouse wings cast one shadow.
+    for &(west, _, east, eaves, rise, base) in FARM {
+      let h = (y - base) / self.shadow.dy;
+      if (0. ..base - eaves + rise).contains(&h) {
+        let hip = smooth((h - (base - eaves)) / rise);
+        let width = (east - west) * (0.5 - 0.21 * hip);
+        let center = (west + east) * 0.5 + h * self.shadow.dx;
+        shadows[count] = (center, width, self.shadow.strength * (0.48 - 0.12 * hip));
         left = left.min(center - width);
         right = right.max(center + width);
         count += 1;
@@ -485,6 +499,17 @@ impl Scene {
         c = bush;
       }
       if k == 2 {
+        // Measure downhill from the curved hedge at the grove's feet.
+        if (0. ..42. * self.shadow.dy).contains(&bank) && (180. ..415.).contains(&x) {
+          let height = bank / self.shadow.dy;
+          let source = x - height * self.shadow.dx;
+          let mut shade = 0_f64;
+          for &(cx, h, r) in GROVE {
+            let edge = r * (1. - (height / h).powi(2)) - (source - cx).abs();
+            shade = shade.max(smooth(edge / 2.));
+          }
+          c = c.map(|v| v * (1. - 0.48 * self.shadow.strength * shade));
+        }
         c = mix(c, self.mountains[1], 0.25);
         c = mix(c, self.horizon, 0.21 + 0.12 * smooth(d / 142.));
       } else if k == 3 && x > left && x < right {
@@ -538,6 +563,8 @@ mod tests {
     assert!(sample(morning, x, y) < sample(cloud, x, y));
     assert_eq!(sample(evening, x, y), sample(cloud, x, y));
     assert!(sample(cloud, cx, foot) < sample(cloud, cx, foot + 4.));
+    // The path through the hedge exposes the shadow below the west wing.
+    assert!(sample(morning, 996., 490.) < sample(cloud, 996., 490.));
   }
 
   #[test]
