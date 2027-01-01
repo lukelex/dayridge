@@ -21,7 +21,8 @@ dayridge render fuji night.png --at 2026-06-24T00:00:00Z --location 45,0 \
 Each flag changes one effect for this render only. Repeat the flags in any
 order. If you name an effect twice, its last flag wins. The others keep
 their [scene defaults](../effects/scenes.json), compiled into the executable.
-The `effect-audit` skill updates these defaults after comparing renders.
+For a side-by-side comparison of a particular scene, use the
+[`effect-audit` skill](../.opencode/skills/effect-audit/SKILL.md).
 
 Choose `cloud-shadow`, `occlusion` (terrain shading), `aurora`, `moon-halo`
 or `silver-snow` (moonlit snow). Visibility still depends on lighting,

@@ -140,6 +140,32 @@ fn every_effect_can_be_switched_individually() {
 }
 
 #[test]
+fn scene_defaults_keep_seasonal_and_panorama_highlights() {
+  let temp = tempfile::tempdir().unwrap();
+  // Hold the full moon fixed while varying the landscape's local season.
+  for (scene, size, season) in [
+    ("milford", "320x180", "2026-07-22"),
+    ("cappadocia", "640x180", "2026-01-21"),
+  ] {
+    let render = |options: &[&str]| {
+      let out = cli(temp.path())
+        .args([
+          "render", scene, "night.png", "--size", size, "--at", "2026-01-03T00:00:00Z",
+          "--location", "45,0", "--weather", "moon", "--season", season,
+        ])
+        .args(options)
+        .output()
+        .unwrap();
+      assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+      fs::read(temp.path().join("night.png")).unwrap()
+    };
+    let default = render(&[]);
+    assert!(default == render(&["--enable-effect", "silver-snow"]), "{scene}");
+    assert!(default != render(&["--disable-effect", "silver-snow"]), "{scene}");
+  }
+}
+
+#[test]
 fn effect_overrides_are_local_to_one_render() {
   let temp = tempfile::tempdir().unwrap();
   let render = |options: &[&str]| {

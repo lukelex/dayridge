@@ -1,5 +1,6 @@
-"""Compare the compiled scene defaults with one CLI override at a time."""
+"""Save side-by-side renders: scene default on the left, one effect toggled on the right."""
 import argparse
+import filecmp
 import json
 import os
 from pathlib import Path
@@ -30,61 +31,49 @@ def run(*args, **kwargs):
   return subprocess.check_output(args, timeout=600, **kwargs)
 
 
-def compare(on, off):
-  # Collapse absolute RGB errors to each pixel's largest channel error.
-  errors = run("magick", on, off, "-compose", "difference", "-composite",
-               "-channel", "RGB", "-separate", "+channel", "-evaluate-sequence",
-               "max", "-depth", "8", "gray:-")
-  return {
-    "changed_pixels": len(errors) - errors.count(0),
-    "mean_max_channel": round(sum(errors) / len(errors), 6),
-    "peak_channel": max(errors),
-  }
-
-
 def audit(args, tmp):
   defaults = json.loads(Path("effects/scenes.json").read_text())
+  unknown = set(args.scene) - defaults.keys()
+  if unknown:
+    raise SystemExit("Unknown scene: " + ", ".join(sorted(unknown)))
   target = Path("target").resolve()
   run("cargo", "build", "--release", "--locked", "--offline", "--target-dir", target)
   binary = target / "release/dayridge"
   env = dict(os.environ, HOME=str(tmp), XDG_CACHE_HOME=str(tmp / "cache"),
              XDG_CONFIG_HOME=str(tmp / "config"), XDG_DATA_HOME=str(tmp / "data"))
   scenes = run(binary, "scenes", env=env).decode().splitlines()
-  if set(args.scene) - set(scenes):
-    raise ValueError("Unknown scene; use IDs from dayridge scenes")
   args.output.mkdir(parents=True)
-  matrix = {}
-  for scene in args.scene or scenes:
-    matrix[scene] = {}
-    folder = args.output / scene
-    folder.mkdir()
-    for effect in args.effect or PROBES:
-      samples = {}
-      enabled = effect in defaults[scene]
-      for case in PROBES[effect]:
-        at, weather = CASES[case]
-        base = folder / f"{case}.png"
-        variant = folder / f"{case}-toggle-{effect}.png"
-        flag = "--disable-effect" if enabled else "--enable-effect"
-        for path, options in [(base, []), (variant, [flag, effect])]:
-          if not path.exists():
-            run(binary, "render", scene, path, "--size", args.size, "--at", at,
-                "--location", "45,0", "--weather", weather, "--season", at[:10],
-                *options, env=env)
-        samples[case] = compare(base, variant)
-        if not samples[case]["changed_pixels"]:
-          variant.unlink()
-      matrix[scene][effect] = {"samples": samples, "enabled": enabled,
-                               "impact": "unreviewed", "decision": "retain", "reason": ""}
-  report = {"size": args.size, "location": "45,0", "cases": CASES, "scenes": matrix}
-  (args.output / "matrix.json").write_text(json.dumps(report, indent=2) + "\n")
+  for scene in scenes:
+    if not args.all and scene not in args.scene:
+      continue
+    for case, (at, weather) in CASES.items():
+      effects = [e for e, cases in PROBES.items() if case in cases and (not args.effect or e in args.effect)]
+      if not effects:
+        continue
+      options = ["--size", args.size, "--at", at, "--location", "45,0",
+                 "--weather", weather, "--season", args.season or at[:10]]
+      base = tmp / "default.png"
+      variant = tmp / "variant.png"
+      run(binary, "render", scene, base, *options, env=env)
+      for effect in effects:
+        toggle = "disable" if effect in defaults[scene] else "enable"
+        run(binary, "render", scene, variant, *options, f"--{toggle}-effect", effect, env=env)
+        if filecmp.cmp(base, variant, shallow=False):
+          print(f"{scene} {case} {effect}: identical")
+          continue
+        pair = args.output / f"{scene}-{case}-{toggle}-{effect}.png"
+        run("magick", base, variant, "+append", pair)
+        print(pair)
 
 
 if __name__ == "__main__":
-  parser = argparse.ArgumentParser(description=__doc__)
+  parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
   parser.add_argument("output", type=Path, help="new directory")
-  parser.add_argument("--scene", action="append", default=[])
+  scope = parser.add_mutually_exclusive_group(required=True)
+  scope.add_argument("--scene", action="append", default=[], help="scene ID; repeat to compare several")
+  scope.add_argument("--all", action="store_true", help="review the entire gallery")
   parser.add_argument("--effect", action="append", choices=PROBES)
   parser.add_argument("--size", default="960x540")
+  parser.add_argument("--season", help="override the landscape date (YYYY-MM-DD) without moving the sun or moon")
   with tempfile.TemporaryDirectory() as directory:
     audit(parser.parse_args(), Path(directory))

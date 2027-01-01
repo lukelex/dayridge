@@ -21,6 +21,7 @@ It uses the current time and your time zone unless overridden.
 Place: top-left, top-right, bottom-left, bottom-right (flag default), or off.
 Effects: cloud-shadow, occlusion, aurora, moon-halo, silver-snow.
 Repeat flags to override scene defaults for this render. Last flag wins.
+Visibility depends on light, weather and terrain. Use silver-snow to light existing snow.
 Weather: sun, moon, cloud, cloud-sun, cloud-moon, cloud-fog, cloud-rain,
          cloud-drizzle, cloud-snow, cloud-lightning.
 Desktop commands use ~/wallpaper.png. See wiki/ for setup and examples.";
