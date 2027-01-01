@@ -16,5 +16,5 @@ Building a landscape browser? See [Catalogue and thumbnails](Catalogue.md)
 for the JSON interface in current source builds.
 
 If a command fails, start with [troubleshooting](Troubleshooting.md).
-The examples target v0.1.0. The guide lives alongside the code so you can
-read the matching version from a release archive.
+The examples follow the source in this checkout. For a released binary,
+read the guide at the matching Git tag.

@@ -48,7 +48,7 @@ docker run --rm -v "$PWD:/dayridge:ro" -v /dayridge/target \
 ## Release binary
 
 Download `dayridge-linux-x86_64` and `SHA256SUMS` from the
-[v0.2.0 release](https://github.com/lukelex/dayridge/releases/tag/v0.2.0)
+[v0.3.0 release](https://github.com/lukelex/dayridge/releases/tag/v0.3.0)
 into the same directory. The executable is dynamically linked against the
 system libraries. If your distribution has glibc older than 2.39, build locally.
 
@@ -59,10 +59,10 @@ export PATH="$HOME/.local/bin:$PATH"
 dayridge --version
 ```
 
-Expect `dayridge 0.2.0`. Add `~/.local/bin` to your shell's startup PATH
+Expect `dayridge 0.3.0`. Add `~/.local/bin` to your shell's startup PATH
 if it disappears in a new terminal.
 
-For dotpkg, use `dayridge-v0.2.0-linux-x86_64.tar.gz` and its SHA-256
+For dotpkg, use `dayridge-v0.3.0-linux-x86_64.tar.gz` and its SHA-256
 from `SHA256SUMS`. The archive contains `dayridge/dayridge`. dotpkg strips
 the first directory, so map `source: dayridge` to `$HOME/.local/bin/dayridge`.
 

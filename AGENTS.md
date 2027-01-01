@@ -37,6 +37,10 @@ normal build, tests and headless rendering independent of the dotfiles.
 
 ## Publishing releases
 
+Commit the version bump in `Cargo.toml` and `Cargo.lock` and update the
+download examples in `README.md` and `wiki/Installation.md` on `master`.
+Tag that commit so the branch and release report the same version.
+
 For every Linux x86-64 release, run the validation below from the tagged
 checkout, then run `bash scripts/package-release target/release/dayridge "$tag"`
 in a clean output workspace. Publish all three files from `dist/` together:
