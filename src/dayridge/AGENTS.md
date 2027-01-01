@@ -1,8 +1,36 @@
 # Daylight wallpaper scenes
 
-Apply these rules to built-in landscapes and their shared renderer. Use
-[Fuji](daylight/scenes/fuji/mod.rs) as the reference for visual quality and rendering
-cost. Give each location its own composition, palette and materials.
+Apply these rules to built-in landscapes and their shared renderer.
+
+## Illustrate every landscape
+
+Every new scene and every artwork revision must use a dedicated, cel-shaded
+vector illustration. Use [Bora Bora](daylight/scenes/bora-bora/mod.rs) and
+[Meteora](daylight/scenes/meteora/mod.rs) as the visual standard. Use
+[Fuji](daylight/scenes/fuji/mod.rs) as a rendering cost reference alongside
+the required performance comparisons.
+
+- Draw the actual viewpoint with scene-specific paths. Shape the skyline,
+  landforms, illuminated faces, shadows, landmarks and foreground together.
+  Keep the vivid palette, sculpted clouds, layered foliage, bold water and
+  broken whitecaps where they belong in the view.
+- For new scenes, author `daylight/scenes/<id>/illustration.rs` and register
+  `land` and `near` together in [paint.rs](daylight/paint.rs). Follow the
+  [drawing guide](daylight/scenes/README.md#drawing-the-scene). When revising
+  an existing custom Rust or SVG illustration, work in its dedicated artwork.
+- Shared brushes, stable variation and procedural effects may support the
+  drawing. Keep lighting, seasons, weather and reflections responsive to the
+  illustrated geometry. Preserve existing specialized details such as
+  Tuscany's fields and the Grand Canyon's mesas.
+- Do not build scenery from generic ridge profiles, material shaders, noise
+  or a reused composition with different colors and landmarks. A vector
+  overlay on generic terrain does not meet this requirement. Use the same
+  artwork for thumbnails, previews, scheduled frames and power-saving modes.
+  If a scene exceeds budget, optimize the drawing or renderer while keeping
+  the illustrated composition.
+- Before accepting each scene, compare it with the visual references at
+  gallery and desktop sizes. If hiding the landmark reveals interchangeable
+  terrain, redraw the surroundings. Apply this check to every scene in a batch.
 
 ## Before editing
 

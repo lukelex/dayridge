@@ -31,6 +31,11 @@ normal build, tests and headless rendering independent of the dotfiles.
   of private preferences and collections.
 - Update `README.md`, `wiki/` and CLI help when examples or behavior change.
   The GitHub wiki is a separate repository. Verify commands before publishing.
+- Every new or revised built-in landscape must use a dedicated, cel-shaded
+  vector illustration of the place. Follow the
+  [illustration requirements](src/dayridge/AGENTS.md#illustrate-every-landscape)
+  before choosing an approach. Do not introduce or restore generic procedural
+  terrain, including as a fallback for previews or lower power settings.
 - For every new or revised landscape, follow the
   [scene realism review](src/dayridge/AGENTS.md#review-each-scene-for-realism)
   and provide labeled visual comparisons for each affected scene.

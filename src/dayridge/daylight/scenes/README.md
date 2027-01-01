@@ -1,6 +1,7 @@
 # Landscape gallery
 
-For new scenes and revisions, follow the [scene realism review](../../AGENTS.md#review-each-scene-for-realism)
+For new scenes and revisions, follow the [illustration requirements](../../AGENTS.md#illustrate-every-landscape),
+[scene realism review](../../AGENTS.md#review-each-scene-for-realism)
 and [visual comparison checklist](../../AGENTS.md#verify-before-handing-off).
 
 See [Alpine Lake](alpine-lake/mod.rs) and its [illustration](alpine-lake/illustration.rs)
@@ -13,8 +14,8 @@ Alpine Lake keeps its empty protocol ID.
 
 1. Use a permanent lowercase, hyphenated `scene:<id>` and put its Rust
    source in `scenes/<id>/`. Add the defaults in `effects/scenes.json` and
-   the smoke fixture in `bench/budget.rs`. Use `assets/svg/<id>.svg` for
-   embedded artwork. Keep new rendering inputs covered by `build.rs`.
+   the smoke fixture in `bench/budget.rs`. Keep new rendering inputs
+   covered by `build.rs`.
 2. Add the `Terrain` variant to `places!` in [catalogue.rs](../catalogue.rs).
    Supply the display name, location, category IDs (primary first), and
    featured flag. Preserve local spelling and diacritics. The existing
@@ -34,14 +35,15 @@ Alpine Lake keeps its empty protocol ID.
 
 ## Drawing the scene
 
-- Register `illustration.rs` in `paintings!` in [paint.rs](../paint.rs).
+- Every new scene requires its own cel-shaded vector paths in
+  `scenes/<id>/illustration.rs`. Register it in `paintings!` in [paint.rs](../paint.rs).
   In `land`, draw the far shore and everything that should appear in the
   reflection. Extend the opaque backdrop across panoramas and cover the
   frame from y=565 to the waterline or bottom in the 1600×900 drawing.
   The renderer records the silhouette for lighting, fog and snow.
   In `near`, add boats, branches and other foreground details after
   reflections. Reset local transforms before returning from either layer.
-- For layered terrain such as Tuscany's fields and the Grand Canyon's mesas,
+- Only when maintaining existing layers such as Tuscany's fields and the Grand Canyon's mesas:
   `ridges(x)` returns five heights, far to near, measured down from the top.
   Panoramas sample outside `0..=1`. Continue the profile or use `terrain::extend`.
 - Override the fields you need in `Render` and inherit `..super::Render::DEFAULT`.
@@ -53,7 +55,8 @@ Alpine Lake keeps its empty protocol ID.
   highlight strength (at the shore, then added toward the viewer).
 - Choose a `climate` and set `south` for southern seasons. `aurora` also
   enables the corresponding ambient schedule. Check the daily frame budget.
-- For a cached layer drawn with embedded resvg, see [Anse](../../../../assets/svg/anse.svg).
+- Existing SVG illustrations such as [Anse](../../../../assets/svg/anse.svg)
+  keep their dedicated artwork in `assets/svg/`.
   `Render::artwork` selects how the renderer interprets its colors and alpha.
 
 Regenerate previews from the project root after intentional artwork changes:
