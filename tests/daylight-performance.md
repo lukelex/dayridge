@@ -81,12 +81,13 @@ For missing waterfronts (Chongqing, Angkor Wat, Golden Gate and Rio de
 Janeiro), use Geiranger. Compare the Great Wall and Shirakawa-go with
 Tuscany, Petra with Grand Canyon and Tiger's Nest with the Dolomites.
 
-The same thresholds apply separately to 42 additional scene and weather
+The same thresholds apply separately to 43 additional scene and weather
 combinations at all three resolutions:
 
 | Scene | Conditions |
 | --- | --- |
 | Alpine Lake | Fog, morning inversion, clearing clouds |
+| Dolomites | Sunlit edges in clear, low morning light |
 | Fuji | Lightning, accumulating snow, sun pillar |
 | Milford Sound | Mist after fog, rainbow after rain |
 | Alpine Lake, Algonquin, Geirangerfjord, Milford Sound, Hạ Long Bay, Moraine Lake, Lofoten, Scottish Highlands, Fitz Roy, Lake Tekapo, Kirkjufell, Gásadalur and Sugarloaf Mountain | Morning shadows on water |

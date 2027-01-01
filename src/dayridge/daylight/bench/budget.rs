@@ -113,6 +113,7 @@ fn weather_cases(source: &str) -> Vec<(&'static str, serde_json::Value, &'static
       add("pillar", -7, "sun", -12, "");
     }
     "scene:golden-gate" => add("fog", -4, "cloud-fog", 12, ""),
+    "scene:dolomites" => add("sunlit-edges", -7, "sun", 14, ""),
     "scene:iguazu" => add("rainbow", -6, "sun", 21, "cloud-rain"),
     "scene:milford" => {
       add("mist", -4, "sun", 7, "cloud-fog");
@@ -161,6 +162,7 @@ fn weather_cases_activate_the_expected_effects() {
       let cover = clouds::load(&r, &dir).unwrap();
       let direct = 1. - cover;
       let active = match name {
+        "sunlit-edges" => (6.0..16.0).contains(&alt) && direct == 1.,
         "water-shadow" => {
           let ridges: Vec<_> = (0..160).map(|i| terrain.ridges(i as f64 / 160.)).collect();
           super::super::water_shade(terrain, &ridges, 1., alt, hour, cover)
@@ -201,7 +203,7 @@ fn weather_cases_activate_the_expected_effects() {
       count += 1;
     }
   }
-  assert_eq!(count, 42);
+  assert_eq!(count, 43);
 }
 
 // Read only at replay boundaries. This includes the display and every other
@@ -668,7 +670,7 @@ const SMOKE: &[(&str, u32, &str)] = &[
   ("scene:fuji", 1920, "snow"),
   ("scene:reynisfjara", 5120, "dusk"),
   ("scene:bora-bora", 3840, "night"),
-  ("scene:dolomites", 1920, "dawn"),
+  ("scene:dolomites", 1920, "sunlit-edges"),
   ("scene:milford", 5120, "mist"),
   ("scene:highlands", 3840, "cloud-shadow"),
   ("scene:tuscany", 5120, "dusk"),

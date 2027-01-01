@@ -101,6 +101,50 @@ impl Light {
   }
 }
 
+// Sweep from the sunward edge. In screen coordinates a ray descends as
+// it travels inland; a higher peak resets the top of the cast shadow.
+pub(super) fn sunlit_edges(p: &mut Canvas, bank: usize, sun_x: f64, alt: f64, direct: f64) {
+  let strength = direct * smooth(alt / 6.) * smooth((32. - alt) / 16.);
+  if strength <= 0. {
+    return;
+  }
+  let from_left = sun_x < p.width as f64 * 0.5;
+  let slope = alt.to_radians().tan();
+  let span = (6. * p.scale).round().max(1.) as usize;
+  let mut shadow = bank as f64;
+  for i in 0..p.width {
+    let x = if from_left { i } else { p.width - 1 - i };
+    let top = p.skyline[x];
+    shadow = (shadow + slope).min(top as f64);
+    if top == 0 || top >= bank || top as f64 > shadow || i < span {
+      continue;
+    }
+    let neighbor = if from_left { x - span } else { x + span };
+    let rise = p.skyline[neighbor].min(bank).saturating_sub(top) as f64 / span as f64;
+    let facing = smooth(rise * 1.6);
+    if facing == 0. {
+      continue;
+    }
+    let distance = (x as f64 - sun_x).abs() / p.height as f64;
+    let light = strength * facing * (0.42 + 0.58 * smooth(1. - distance));
+    let width = p.scale * (1.5 + 2.5 * facing);
+    for y in top..bank.min(top + width.ceil() as usize) {
+      let depth = (y - top) as f64 / width;
+      let (color, weight) = if depth < 0.36 {
+        ([255., 236., 161.], 0.92)
+      } else {
+        ([255., 158., 61.], 0.55)
+      };
+      let offset = (y * p.width + x) * 3;
+      let pixel = &mut p.data[offset..offset + 3];
+      for (channel, tint) in pixel.iter_mut().zip(color) {
+        let base = *channel as f64;
+        *channel = (base + (tint - base).max(0.) * weight * light + 0.5) as u8;
+      }
+    }
+  }
+}
+
 // These scenes use drawn silhouettes. Paint the distant layers first,
 // then reflect them before adding boats and the frame-relative foreground.
 pub(super) fn coast(
@@ -131,6 +175,7 @@ pub(super) fn coast(
   let exposed = p.transmission(center);
   let visibility = open * exposed;
   p.draw(bank);
+  sunlit_edges(p, bank, center.0, alt, power * open);
   let direct = 1. - l.cover;
   let w = p.width;
   let h = p.height as f64;
@@ -647,6 +692,31 @@ fn clouds(p: &mut Canvas, l: &Light, drift: f64, terrain: Terrain) {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn low_sun_lights_only_exposed_edges_inside_the_silhouette() {
+    let view = View::new(320, 180, Terrain::Fuji);
+    let render = |x, alt, direct| {
+      let mut p = Canvas::new(&view, 320, 180);
+      p.skyline.fill(110);
+      p.skyline[100..120].fill(60);
+      p.skyline[150..160].fill(90);
+      sunlit_edges(&mut p, 110, x, alt, direct);
+      p.data
+    };
+    let dawn = render(60., 15., 1.);
+    let dusk = render(260., 15., 1.);
+    let red = |data: &[u8], x: usize, y: usize| data[(y * 320 + x) * 3];
+    assert!(red(&dawn, 100, 60) > 0);
+    assert_eq!(red(&dawn, 100, 59), 0);
+    assert_eq!(red(&dawn, 150, 90), 0);
+    assert_eq!(red(&dusk, 100, 60), 0);
+    assert!(red(&dusk, 119, 60) > 0);
+    assert!(red(&dusk, 159, 90) > 0);
+    for (alt, direct) in [(-5., 1.), (60., 1.), (15., 0.)] {
+      assert!(render(60., alt, direct).iter().all(|&v| v == 0));
+    }
+  }
 
   #[test]
   fn cloud_banks_fade_out_without_moving_the_skyline() {

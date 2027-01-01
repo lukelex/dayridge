@@ -1577,6 +1577,7 @@ fn paint_frame<const ART: bool>(
       bank.min(((lowest * 900. - canvas.top) * canvas.scale).ceil() as usize + 1)
     };
     canvas.draw(end);
+    cel::sunlit_edges(&mut canvas, end, center.0, alt, power * open);
     // The farm and canyon have their own detailed foreground painters.
     if painted {
       // One painted silhouette replaces the five procedural relief layers.
