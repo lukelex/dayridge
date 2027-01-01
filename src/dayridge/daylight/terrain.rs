@@ -226,7 +226,7 @@ impl Terrain {
   }
 
   pub(super) fn aurora(self, alt: f64, direct: f64, lunar: f64, time: i64, w: i32) -> Vec<Curtain> {
-    if !self.landscape().render.aurora || alt >= -6. || direct <= 0.25 {
+    if alt >= -6. || direct <= 0.25 {
       return vec![];
     }
     let strength = aurora_strength(alt, direct, lunar, time);

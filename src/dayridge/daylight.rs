@@ -35,6 +35,52 @@ enum Water { Plain, Reef(f64), Surf, Channel, Ice, Northern }
 #[derive(Clone, Copy, PartialEq)]
 enum Painter { Relief, Volcano, Farmland, Mesas }
 
+#[derive(Clone, Copy)]
+struct Effects {
+  cloud_shadow: bool,
+  occlusion: bool,
+  aurora: bool,
+  moon_halo: bool,
+  silver_snow: bool,
+}
+
+impl Effects {
+  fn set(&mut self, name: &str, enabled: bool) -> io::Result<()> {
+    match name {
+      "cloud-shadow" => self.cloud_shadow = enabled,
+      "occlusion" => self.occlusion = enabled,
+      "aurora" => self.aurora = enabled,
+      "moon-halo" => self.moon_halo = enabled,
+      "silver-snow" => self.silver_snow = enabled,
+      _ => return Err(invalid("Unknown effect. See dayridge --help.")),
+    }
+    Ok(())
+  }
+
+  const OFF: Self = Self {
+    cloud_shadow: false, occlusion: false, aurora: false, moon_halo: false, silver_snow: false,
+  };
+
+  const TABLE: &'static [(&'static str, Self)] = include!(concat!(env!("OUT_DIR"), "/effects.rs"));
+
+  // Resolve each scene at compile time, including the catalog coverage check.
+  const fn for_scene(id: &str) -> Self {
+    let mut i = 0;
+    while i < Self::TABLE.len() {
+      let (key, effects) = Self::TABLE[i];
+      let mut j = 0;
+      while j < key.len() && j < id.len() && key.as_bytes()[j] == id.as_bytes()[j] {
+        j += 1;
+      }
+      if j == id.len() && j == key.len() {
+        return effects;
+      }
+      i += 1;
+    }
+    panic!("missing scene in effects/scenes.json")
+  }
+}
+
 struct Render {
   landmark: Option<shore::Landmark>,
   mist: terrain::Mist,
@@ -50,7 +96,6 @@ struct Render {
   inversion: bool,
   sky_spans: bool,
   relief_samples: f64,
-  aurora: bool,
   moon_trail: (f64, f64),
   pigment: Color,
   water: Water,
@@ -74,7 +119,6 @@ impl Render {
     inversion: false,
     sky_spans: false,
     relief_samples: 760.,
-    aurora: false,
     moon_trail: (0., 0.),
     pigment: [29., 103., 129.],
     water: Water::Plain,
@@ -92,8 +136,15 @@ macro_rules! landscapes {
 
     pub(super) const SCENES: [&str; [$($module::LANDSCAPE.id),+].len()] =
       [$($module::LANDSCAPE.id),+];
+    const _: () = assert!(Effects::TABLE.len() == SCENES.len());
 
     impl Terrain {
+      fn effects(self) -> Effects {
+        match self {
+          $(Self::$variant => const { Effects::for_scene($module::LANDSCAPE.id) },)+
+        }
+      }
+
       fn new(id: &str) -> Self {
         match id {
           $(key if key == $module::LANDSCAPE.id => Self::$variant,)+
@@ -388,6 +439,8 @@ fn landscape(svg: &[u8], w: i32, h: i32, view: &View) -> io::Result<Vec<u8>> {
 
 #[derive(Deserialize)]
 struct Request {
+  #[serde(skip)]
+  effects: Option<Effects>,
   time: i64,
   #[serde(default = "unspecified")]
   latitude: f64,
@@ -751,7 +804,7 @@ fn next_frame(r: &Request, alt: f64) -> io::Result<i64> {
   let mut minutes = interval(alt);
   if r.ambient && SCENES.contains(&r.source.as_str()) {
     let terrain = Terrain::new(&r.source);
-    if terrain.landscape().render.aurora && alt < -4. {
+    if terrain.effects().aurora && alt < -4. {
       minutes = minutes.min(5);
     } else if terrain.shore() < 1. || terrain.landscape().render.artwork == Artwork::Falls {
       minutes = minutes.min(10);
@@ -1102,6 +1155,7 @@ pub fn export(args: &[String]) -> io::Result<()> {
     .map_err(io::Error::other)?
     .as_millis() as i64;
   let mut input = json!({"time":now, "source":SCENES[source], "preview":false});
+  let mut effects = Terrain::new(SCENES[source]).effects();
   let (mut width, mut height) = (1920u32, 1080u32);
   let mut pairs = options.iter().peekable();
   while let Some(flag) = pairs.next() {
@@ -1117,6 +1171,8 @@ pub fn export(args: &[String]) -> io::Result<()> {
       .next()
       .ok_or_else(|| invalid("Missing render option value."))?;
     match flag.as_str() {
+      "--enable-effect" => effects.set(value, true)?,
+      "--disable-effect" => effects.set(value, false)?,
       "--size" => {
         let (w, h) = value
           .split_once('x')
@@ -1174,7 +1230,8 @@ pub fn export(args: &[String]) -> io::Result<()> {
       }
     }
   }
-  let request = request_at_location(&input.to_string())?;
+  let mut request = request_at_location(&input.to_string())?;
+  request.effects = Some(effects);
   paint(
     &request,
     &env::current_dir()?.join(file),
@@ -1334,6 +1391,7 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   let horizon = mix(horizon, [242., 132., 141.], blue * 0.52);
   let terrain = Terrain::new(&r.source);
   let render = &terrain.landscape().render;
+  let effects = r.effects.unwrap_or_else(|| terrain.effects());
   let pillars = render.artwork == Artwork::Pillars;
   let falls = render.artwork == Artwork::Falls;
   let dunes = render.artwork == Artwork::Dunes;
@@ -1391,7 +1449,7 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   } else {
     0.
   };
-  let halo = moonlight::halo(cover);
+  let halo = if effects.moon_halo { moonlight::halo(cover) } else { 0. };
   let earthshine = moonlight::earthshine(moon.fraction, night, direct);
   let surface_moon = alt <= 0. && moon_trail(terrain, 0.) > 0.;
   let clearance = if alt > 0. {
@@ -1449,13 +1507,19 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
     vec![]
   };
   // Snow retention uses direct exposure, before we account for ambient shade.
-  if photo.is_none() && matches!(render.painter, Painter::Relief | Painter::Volcano) {
+  if effects.occlusion && photo.is_none() && matches!(render.painter, Painter::Relief | Painter::Volcano) {
     sunlight.occlude(&ridges, &view, render.haze_by_layer);
   }
   let base = mix([8., 16., 34.], season.base(terrain.base()), daylight);
   let ambient = Ambient::at(r.time, r.ambient && photo.is_none());
-  let cloud_shadow = clouds::Shadow::new(terrain, cover, alt, hour, ambient.clouds);
-  let aurora = terrain.aurora(alt, direct, lunar, r.time + ambient.aurora_ms, w);
+  let cloud_shadow = effects.cloud_shadow.then(|| {
+    clouds::Shadow::new(terrain, cover, alt, hour, ambient.clouds)
+  }).flatten();
+  let aurora = if effects.aurora {
+    terrain.aurora(alt, direct, lunar, r.time + ambient.aurora_ms, w)
+  } else {
+    vec![]
+  };
   let width = w as usize;
   let rows = h as usize;
   let inversion = fog::inversion(r, terrain, alt, hour, direct);
@@ -1522,8 +1586,8 @@ fn paint_frame<const CLEARING: bool, const ART: bool>(
   });
   // Only the bright end of the snow palette catches the moon. The existing
   // gully and rock masks keep shaded snow blue, including in reflections.
-  let silver = moonlight * smooth(moon.altitude / 25.) * smooth((-alt - 5.) / 5.);
-  if silver > 0. {
+  if effects.silver_snow && moonlight > 0. {
+    let silver = moonlight * smooth(moon.altitude / 25.) * smooth((-alt - 5.) / 5.);
     relief.silver_snow(silver);
     if let Some(scene) = &mut fuji {
       scene.silver_snow(silver);
@@ -2402,9 +2466,7 @@ mod tests {
     assert!(lights(4., 1.).is_empty());
     assert!(lights(-20., 0.).is_empty());
     assert_eq!(lights(-20., 1.).len(), 320);
-    assert!(Terrain::Fuji
-      .aurora(-20., 1., 0., 1718971200000, 320)
-      .is_empty());
+    assert!(!Terrain::Fuji.effects().aurora);
   }
   #[test]
   fn collections_respect_filters_and_skip_current() {
@@ -2705,6 +2767,7 @@ mod tests {
   #[test]
   fn adaptive_schedule() {
     let mut r = Request {
+      effects: None,
       time: 1718971200000,
       latitude: 0.,
       longitude: 0.,
@@ -2749,6 +2812,7 @@ mod tests {
   #[test]
   fn june_solstice() {
     let mut r = Request {
+      effects: None,
       time: 1718971200000,
       latitude: 0.,
       longitude: 0.,

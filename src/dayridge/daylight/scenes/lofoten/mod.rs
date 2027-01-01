@@ -17,7 +17,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
       (Grass, [28., 46., 58.], [140., 132., 78.]),
     ],
     folds: (0.60, 1.42),
-    aurora: true,
     moon_trail: (0.57, 1.26),
     pigment: [16., 81., 98.],
     water: super::Water::Northern,

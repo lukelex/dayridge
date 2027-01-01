@@ -4,6 +4,7 @@ Dayridge — landscape rendering and Linux wallpapers
   dayridge scenes
   dayridge render SCENE OUTPUT.png [--size WIDTHxHEIGHT] [--at RFC3339]
                   [--location LAT,LON] [--season YYYY-MM-DD] [--weather ICON]
+                  [--enable-effect NAME] [--disable-effect NAME]
                   [--show-place [CORNER]]
   dayridge choose /absolute/image [--output NAME] [--position fill|fit|stretch|center]
   dayridge random [/absolute/folder]
@@ -13,6 +14,8 @@ Run dayridge scenes for scene IDs such as chongqing, angkor-wat and petra.
 Render writes a 1920x1080 PNG by default, replacing OUTPUT.png.
 It uses the current time and your time zone unless overridden.
 Place: top-left, top-right, bottom-left, bottom-right (flag default), or off.
+Effects: cloud-shadow, occlusion, aurora, moon-halo, silver-snow.
+Repeat flags to override scene defaults for this render. Last flag wins.
 Weather: sun, moon, cloud, cloud-sun, cloud-moon, cloud-fog, cloud-rain,
          cloud-drizzle, cloud-snow, cloud-lightning.
 Desktop commands use ~/wallpaper.png. See wiki/ for setup and examples.";

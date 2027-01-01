@@ -11,6 +11,22 @@ Look at the horizon, the mountain faces and their reflections. The scene
 selects the geography. The coordinates select the light. You can watch a
 Norwegian village follow the daylight hours of your own city.
 
+## Override individual effects
+
+```sh
+dayridge render fuji night.png --at 2026-06-24T00:00:00Z --location 45,0 \
+  --weather moon --enable-effect aurora --disable-effect occlusion
+```
+
+Each flag changes one effect for this render only. Repeat the flags in any
+order. If you name an effect twice, its last flag wins. The others keep
+their [scene defaults](../effects/scenes.json), compiled into the executable.
+The `effect-audit` skill updates these defaults after comparing renders.
+
+Choose `cloud-shadow`, `occlusion` (terrain shading), `aurora`, `moon-halo`
+or `silver-snow` (moonlit snow). Visibility still depends on lighting,
+weather and the scene's surfaces. Enabling moonlit snow won't add snow.
+
 ## Choose a view
 
 Run `dayridge scenes` for the exact names. Here are all 52, grouped by subject:

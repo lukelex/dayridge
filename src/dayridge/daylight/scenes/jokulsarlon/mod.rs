@@ -15,7 +15,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
       (Ice, [13., 90., 137.], [221., 253., 255.]),
       (Ice, [13., 90., 137.], [221., 253., 255.]),
     ],
-    aurora: true,
     moon_trail: (0.36, 0.68),
     pigment: [54., 165., 190.],
     water: super::Water::Ice,

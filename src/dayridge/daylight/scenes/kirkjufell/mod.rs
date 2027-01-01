@@ -9,7 +9,6 @@ pub(super) const LANDSCAPE: super::Landscape = super::Landscape {
   render: super::Render {
     climate: super::season::Climate::Polar,
     focus: 0.67,
-    aurora: true,
     water: super::Water::Northern,
     moon_trail: (0.51, 1.2),
     layers: [

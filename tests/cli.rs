@@ -90,6 +90,52 @@ fn place_label_follows_corner_and_overrides_preferences() {
 }
 
 #[test]
+fn every_effect_can_be_switched_individually() {
+  let temp = tempfile::tempdir().unwrap();
+  for (effect, time, weather) in [
+    ("cloud-shadow", "2026-06-21T12:00:00Z", "cloud-sun"),
+    ("occlusion", "2026-03-20T07:00:00Z", "sun"),
+    ("aurora", "2026-06-24T00:00:00Z", "moon"),
+    ("moon-halo", "2026-01-03T00:00:00Z", "cloud-moon"),
+    ("silver-snow", "2026-01-03T00:00:00Z", "moon"),
+  ] {
+    let render = |flag: &str| {
+      let out = cli(temp.path())
+        .args(["render", "fuji", "view.png", "--size", "320x180", "--at", time,
+          "--location", "45,0", "--season", &time[..10], "--weather", weather, flag, effect])
+        .output().unwrap();
+      assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+      fs::read(temp.path().join("view.png")).unwrap()
+    };
+    assert!(render("--enable-effect") != render("--disable-effect"), "{effect}");
+  }
+}
+
+#[test]
+fn effect_overrides_are_local_to_one_render() {
+  let temp = tempfile::tempdir().unwrap();
+  let render = |options: &[&str]| {
+    let out = cli(temp.path())
+      .args(["render", "fuji", "night.png", "--size", "320x180",
+        "--at", "2026-06-24T00:00:00Z", "--location", "45,0", "--weather", "moon"])
+      .args(options).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    fs::read(temp.path().join("night.png")).unwrap()
+  };
+  let plain = render(&[]);
+  let on = render(&["--enable-effect", "aurora"]);
+  assert!(on != plain);
+  let off = render(&["--disable-effect", "occlusion"]);
+  let both = render(&["--enable-effect", "aurora", "--disable-effect", "occlusion"]);
+  assert!(off != plain && both != on && both != off);
+  assert!(render(&["--disable-effect", "occlusion", "--enable-effect", "aurora"]) == both);
+  assert!(render(&["--enable-effect", "aurora", "--disable-effect", "occlusion",
+    "--enable-effect", "occlusion"]) == on);
+  assert!(render(&["--enable-effect", "aurora", "--disable-effect", "aurora"]) == plain);
+  assert!(render(&[]) == plain);
+}
+
+#[test]
 fn invalid_render_preserves_destination() {
   let temp = tempfile::tempdir().unwrap();
   let dir = temp.path();
@@ -98,6 +144,8 @@ fn invalid_render_preserves_destination() {
     ["--size", "99999x1080"],
     ["--at", "yesterday"],
     ["--weather", "unknown"],
+    ["--disable-effect", "unknown"],
+    ["--enable-effect", "unknown"],
     ["--show-place", "middle"],
     ["--location", "91,0"],
     ["--season", "2026-02-30"],

@@ -18,7 +18,7 @@ impl Shadow {
       Terrain::Tuscany | Terrain::Highlands | Terrain::Serengeti => 0.26,
       // Preserve the fine rows of the crops and the dunes' pale highlights.
       Terrain::Banaue | Terrain::Provence | Terrain::WhiteSands => 0.18,
-      _ => return None,
+      _ => 0.18,
     };
     // Trace back towards the sun. Limit the reach of grazing rays and
     // dissolve patches into the uniform diffuse light of an overcast sky.
@@ -144,7 +144,7 @@ mod tests {
     assert!(sky(0., 40., 1.).is_none());
     assert!(sky(0.88, 40., 1.).is_none());
     assert!(sky(0.38, -1., 1.).is_none());
-    assert!(Shadow::new(Terrain::Fuji, 0.38, 40., 1., 0.).is_none());
+    assert!(Shadow::new(Terrain::Fuji, 0.38, 40., 1., 0.).is_some());
     let morning = sky(0.38, 25., -1.).unwrap();
     assert_eq!(morning.offset, -sky(0.38, 25., 1.).unwrap().offset);
     assert!(morning.offset < sky(0.38, 65., -1.).unwrap().offset);
