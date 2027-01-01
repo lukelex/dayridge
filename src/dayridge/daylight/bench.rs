@@ -73,6 +73,25 @@ fn run(bin: &Path, cache: &Path, request: &str, label: &str) {
   );
 }
 
+// Warm passes reuse the layer and weather history, never the rendered PNG.
+fn discard_frame(cache: &Path) {
+  std::fs::remove_file(cache.join("qs-daylight/frame.png")).unwrap();
+}
+
+#[test]
+fn discard_frame_preserves_warm_cache() {
+  let cache = tempfile::tempdir().unwrap();
+  let dir = cache.path().join("qs-daylight");
+  std::fs::create_dir(&dir).unwrap();
+  for name in ["frame.png", "frame.layer", "clouds.json"] {
+    std::fs::write(dir.join(name), b"test").unwrap();
+  }
+  discard_frame(cache.path());
+  assert!(!dir.join("frame.png").exists());
+  assert!(dir.join("frame.layer").exists());
+  assert!(dir.join("clouds.json").exists());
+}
+
 fn measure(bin: &Path, cache: &Path, request: &str) -> Frame {
   let mut child = Command::new(bin)
     .args(["daylight", request])
@@ -109,7 +128,6 @@ fn measure(bin: &Path, cache: &Path, request: &str) -> Frame {
 #[test]
 #[ignore = "full resolution CPU, wall time and peak RSS benchmark"]
 fn scheduled_frames() {
-  let root = tempfile::tempdir().unwrap();
   let baseline = env::var_os("DAYLIGHT_BASELINE");
   let available = baseline.as_ref().map(|bin| catalog(Path::new(bin)));
   let current = env::var_os("DAYLIGHT_BIN").unwrap_or_else(|| "target/release/dayridge".into());
@@ -123,6 +141,7 @@ fn scheduled_frames() {
         "{width},{}",
         source.strip_prefix("scene:").unwrap_or("alpine")
       );
+      let root = tempfile::tempdir().unwrap();
       let cache = root.path().join("current");
       let old = root.path().join("old");
       for (pass, time) in [("cold", 1718971200000_i64), ("warm", 1718971800000)] {
@@ -158,7 +177,11 @@ fn scheduled_frames() {
               "{label} {pass} row {row}"
             );
           }
+          drop(reference);
+          discard_frame(&old);
         }
+        drop(frame);
+        discard_frame(&cache);
       }
     }
   }
@@ -306,13 +329,13 @@ fn compare(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)]) {
 }
 
 fn paired(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)], history: Option<&str>) {
-  let root = tempfile::tempdir().unwrap();
   let baseline = env::var_os("DAYLIGHT_BASELINE").expect("set DAYLIGHT_BASELINE to the old binary");
   let available = catalog(Path::new(&baseline));
   let current = env::var_os("DAYLIGHT_BIN").unwrap_or_else(|| "target/release/dayridge".into());
   println!("width,scene,pass,season,build,wall_ms,cpu_ms,rss_kib");
   for (width, height) in [(1920, 1080), (3840, 2160), (5120, 1440)] {
     for source in scenes {
+      let root = tempfile::tempdir().unwrap();
       let scene = source.strip_prefix("scene:").unwrap_or("alpine");
       let mut builds = [("base", &baseline), ("current", &current)];
       for pass in 0..runs {
@@ -375,12 +398,14 @@ fn paired(scenes: &[&str], runs: usize, samples: &[(&str, &str, i64)], history: 
             date
           };
           for (name, bin) in builds {
+            let cache = root.path().join(name);
             run(
               Path::new(bin),
-              &root.path().join(name),
+              &cache,
               if name == "base" { &base } else { &req },
               &format!("{width},{scene},{pass},{date},{name}"),
             );
+            discard_frame(&cache);
           }
         }
         builds.reverse();

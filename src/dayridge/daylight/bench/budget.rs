@@ -1,6 +1,6 @@
 //! Release-only comparisons. Always build the pinned revision from Git.
 use super::super::{clouds, fog, rain_history, snow, Request};
-use super::{measure, Frame};
+use super::Frame;
 use serde_json::json;
 use std::{
   fs,
@@ -11,6 +11,12 @@ use std::{
 const FIXED: &str = "c812e664f5d8f8e9c5ca2abc34ba3b4489938341";
 const IMPORT: &str = "7857b0037adfc7a938827bc2cbd269119d0415dd";
 const SIZES: [(u32, u32); 3] = [(1920, 1080), (3840, 2160), (5120, 1440)];
+
+fn measure(bin: &Path, cache: &Path, request: &str) -> Frame {
+  let frame = super::measure(bin, cache, request);
+  super::discard_frame(cache);
+  frame
+}
 
 fn daily_frames(source: &str, ambient: bool, start: i64, latitude: f64) -> usize {
   use super::super::{next_frame, solar};
@@ -318,8 +324,7 @@ fn checkout(root: &Path, revision: &str) -> PathBuf {
   }
 }
 
-// Remove exactly one reviewed interactive timer. Leave all other timer
-// bodies and scheduled properties in the historical comparison.
+// Only exempt the reviewed playback timer when its lifecycle still matches.
 fn check_preview(player: &str, gallery: &str) -> bool {
   player.contains("propertyboolplaying:falsepropertyint")
     && player.contains("onCurrentChanged:if(!current)stop()functionstop(){playing=false")
@@ -380,9 +385,135 @@ fn preview_requires_a_click_and_stops_with_playback() {
   assert_ne!(timers(dir), baseline);
 }
 
+#[test]
+fn catalogue_actions_do_not_mask_idle_wakeups() {
+  let tmp = tempfile::tempdir().unwrap();
+  let dir = tmp.path();
+  fs::create_dir(dir.join("plugins")).unwrap();
+  fs::write(dir.join("plugins/Wallpapers.qml"), "").unwrap();
+  let gallery = dir.join("DaylightGallery.qml");
+  let catalogue = dir.join("DaylightCatalogue.qml");
+  let debounce = r#"Timer { id: debounce; interval: 150
+    onTriggered: { samples.command = gallery.command("daylightGallery", samples.key) } }"#;
+  fs::write(&gallery, debounce).unwrap();
+  let baseline = timers(dir);
+  let current = format!(r#"
+    readonly property bool active: visible && library.browsing && scenes.length > 0
+    DaylightCatalogue {{ id: catalogue objectName: "daylightCatalogue" active: gallery.active }}
+    function switchView(next, filter = "") {{
+      if (discovering) discoverOffset = viewport.contentY - viewport.originY
+      category = filter
+      mode = next
+      search.clear()
+      reposition.restart()
+    }}
+    onClicked: gallery.switchView(index)
+    onClicked: {{ gallery.switchView(2, section.modelData.id) }}
+    onClicked: catalogue.retry()
+    {REPOSITION}
+    {}"#, debounce.replace("daylightGallery", "daylight"));
+  let batch = format!(r#"
+    readonly property bool busy: metadata.running || pictures.running || delay.running
+    readonly property string batch: active && entries ? JSON.stringify([size, requested]) : ""
+    onBatchChanged: {{
+      if (entries) problem = ""
+      if (batch) delay.restart()
+      else delay.stop()
+    }}
+    {THUMBNAILS}
+    function retry() {{ if (!entries) load() else {{ problem = ""; delay.restart() }} }}
+    onExited: (code, status) => {{
+      if (batch !== catalogue.batch) {{ if (catalogue.batch) delay.restart(); return }}
+    }}"#);
+  fs::write(&gallery, &current).unwrap();
+  fs::write(&catalogue, &batch).unwrap();
+  assert_eq!(timers(dir), baseline);
+  for (path, source, from, to) in [
+    (&gallery, &current, "interval: 16", "interval: 16 repeat: true"),
+    (&gallery, &current, "interval: 150", "interval: 15"),
+    (&gallery, &current, "visible && library.browsing", "true"),
+    (&gallery, &current, "onClicked: gallery", "onWidthChanged: gallery"),
+    (&gallery, &current, "onClicked: catalogue", "onVisibleChanged: catalogue"),
+    (&catalogue, &batch, "interval: 100", "interval: 100 running: true"),
+    (&catalogue, &batch, "active && entries", "entries"),
+    (&catalogue, &batch, "delay.stop()", "delay.restart()"),
+  ] {
+    fs::write(path, source.replace(from, to)).unwrap();
+    assert_ne!(timers(dir), baseline, "{to}");
+    fs::write(path, source).unwrap();
+  }
+  fs::write(&catalogue, format!("{batch}{THUMBNAILS}")).unwrap();
+  assert_ne!(timers(dir), baseline);
+}
+
+const REPOSITION: &str = r#"Timer {
+    id: reposition
+    interval: 16
+    onTriggered: {
+      const view = gallery.viewport
+      if (!gallery.active || view.moving) return
+      const top = filters.mapToItem(view.contentItem, 0, 0).y - 12
+      const target = gallery.discovering && gallery.discoverOffset >= 0
+        ? view.originY + gallery.discoverOffset : Math.min(top, view.contentY)
+      view.contentY = Math.max(view.originY, Math.min(target, view.originY + view.contentHeight - view.height))
+    }
+  }"#;
+
+const THUMBNAILS: &str = r#"Timer {
+    id: delay
+    interval: 100
+    onTriggered: {
+      if (!catalogue.batch || pictures.running) return
+      const keys = catalogue.requested.filter(k => !catalogue.images[k])
+      if (!keys.length) return
+      const args = ["timeout", "-k", "2", "45", catalogue.studio, "thumbnails", "--json", "--size", catalogue.size]
+      for (const k of keys) args.push("--scene", catalogue.entries.byKey[k].id)
+      pictures.batch = catalogue.batch
+      pictures.command = args
+      pictures.running = true
+    }
+  }"#;
+
+fn compact_qml(source: &str) -> String {
+  source.split_whitespace().collect()
+}
+
+// Review both ends of the one-shots. An extra caller, a changed gate or a
+// modified timer body must leave the timer visible to the historical diff.
+fn interactive_catalogue(gallery: &str, catalogue: &str) -> bool {
+  gallery.contains("readonlypropertyboolactive:visible&&library.browsing&&scenes.length>0")
+    && gallery.contains(r#"DaylightCatalogue{id:catalogueobjectName:"daylightCatalogue"active:gallery.active"#)
+    && gallery.contains(concat!(
+      r#"functionswitchView(next,filter=""){"#,
+      "if(discovering)discoverOffset=viewport.contentY-viewport.originY",
+      "category=filtermode=nextsearch.clear()reposition.restart()}"
+    ))
+    && gallery.matches("reposition.").count() == 1
+    && gallery.matches("switchView(").count() == 3
+    && gallery.contains("onClicked:gallery.switchView(index)")
+    && gallery.contains("onClicked:{gallery.switchView(2,section.modelData.id)")
+    && gallery.matches("catalogue.retry").count() == 1
+    && gallery.contains("onClicked:catalogue.retry()")
+    && catalogue.contains(r#"readonlypropertystringbatch:active&&entries?JSON.stringify([size,requested]):"""#)
+    && catalogue.contains(r#"onBatchChanged:{if(entries)problem=""if(batch)delay.restart()elsedelay.stop()}"#)
+    && catalogue.contains(r#"functionretry(){if(!entries)load()else{problem="";delay.restart()}}"#)
+    && catalogue.matches("retry(").count() == 1
+    && catalogue.contains(concat!(
+      "onExited:(code,status)=>{if(batch!==catalogue.batch){",
+      "if(catalogue.batch)delay.restart();return}"
+    ))
+    && catalogue.contains("readonlypropertyboolbusy:metadata.running||pictures.running||delay.running")
+    && catalogue.matches("delay.").count() == 5
+}
+
 fn timers(dir: &Path) -> Vec<String> {
   let mut blocks = vec![];
   let preview = dir.join("DaylightPlayback.qml").exists();
+  let catalogue = dir.join("DaylightCatalogue.qml");
+  let interactive = catalogue.exists() && interactive_catalogue(
+    &compact_qml(&fs::read_to_string(dir.join("DaylightGallery.qml")).unwrap()),
+    &compact_qml(&fs::read_to_string(catalogue).unwrap()),
+  );
   let files = fs::read_dir(dir)
     .unwrap()
     .map(|entry| entry.unwrap().path());
@@ -402,7 +533,19 @@ fn timers(dir: &Path) -> Vec<String> {
     {
       blocks.push(line.trim().into());
     }
-    let mut compact: String = source.split_whitespace().collect();
+    let mut compact = compact_qml(&source);
+    if interactive && name == "DaylightCatalogue.qml" {
+      compact = compact.replacen(&compact_qml(THUMBNAILS), "", 1);
+    }
+    if interactive && name == "DaylightGallery.qml" {
+      compact = compact.replacen(&compact_qml(REPOSITION), "", 1);
+      // The standalone CLI renamed the preview action; the debounce is unchanged.
+      compact = compact.replacen(
+        r#"samples.command=gallery.command("daylight",samples.key)"#,
+        r#"samples.command=gallery.command("daylightGallery",samples.key)"#,
+        1,
+      );
+    }
     if name == "DaylightPlayback.qml" {
       let gallery = fs::read_to_string(dir.join("DaylightGallery.qml")).unwrap();
       let gallery: String = gallery.split_whitespace().collect();
@@ -631,6 +774,7 @@ fn daylight_budget() {
     } else {
       release(&dir, &target, &reference);
     }
+    fs::remove_dir_all(root.join(revision)).unwrap();
     println!("Comparing against {revision}");
     if Command::new("cmp")
       .arg("-s")
@@ -641,6 +785,7 @@ fn daylight_budget() {
       .success()
     {
       println!("Identical release executables");
+      fs::remove_file(&reference).unwrap();
       continue;
     }
     // The original dotfiles worker predates the standalone scenes command.

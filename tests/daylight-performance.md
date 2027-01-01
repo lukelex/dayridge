@@ -18,6 +18,11 @@ optimized before shipping if the combined cost exceeds the fixed limit.
 Historical builds come from Git archives, so `DAYLIGHT_BASELINE` and
 `DAYLIGHT_BIN` cannot override the gate.
 
+The benchmark removes extracted source trees after each build and deletes
+rendered PNGs after measurement or pixel comparison. Warm passes share SVG
+layers and weather history within a case. Cargo keeps its build cache in
+`target/daylight-budget` for subsequent runs.
+
 The command samples one representative render per scene per distinct
 reference, distributing the gallery across all three resolutions. For example,
 it checks Fuji with accumulating snow at 1080p, Chongqing at night at 4K
@@ -103,7 +108,11 @@ The benchmark compares QML timers and scheduling gates against the fixed
 reference. It excludes one 833 ms **Play day** timer after checking its
 `running: playback.playing` binding, stopped default, click handler and
 stop paths. It also accepts the gallery debounce guard that skips work
-during playback. This is a source check; other timers still have to match.
+during playback. The catalogue's 100 ms thumbnail delay and the gallery's
+16 ms scroll adjustment are one-shots. The check verifies their bodies,
+activation guards and restart sites, and recognizes the preview command
+rename from `daylightGallery` to `daylight`. This is a source check;
+other timers and scheduling properties still have to match.
 The wallpaper plugin is checked in Quickshell or, after its move, in
 `pickbolt/plugins/Wallpapers.qml`. A missing plugin fails the check.
 
