@@ -30,7 +30,7 @@ pub(super) fn highlight(base: Color, radiance: Color, strength: f64) -> Color {
 pub(super) struct SunTrail {
   gold: Color,
   cream: Color,
-  sun: Color,
+  sun: Option<Color>,
 }
 
 impl SunTrail {
@@ -38,7 +38,7 @@ impl SunTrail {
     Self {
       gold: light.tone(0xffdb77, 0xffbb55, 0xff993e, 0xff993e),
       cream: mix(flash, [255., 249., 204.], 0.64),
-      sun: [1., 0.52, 0.16].map(|v| v * (1.6 + 2.4 * light.gold)),
+      sun: light.enhanced_lighting.then(|| [1., 0.52, 0.16].map(|v| v * (1.6 + 2.4 * light.gold))),
     }
   }
 
@@ -57,19 +57,21 @@ impl SunTrail {
     if sheltered {
       return paint;
     }
-    highlight(paint, self.sun, power * energy)
+    self.sun.map_or(paint, |sun| highlight(paint, sun, power * energy))
   }
 }
 
 #[test]
 fn sunlight_breaks_over_crests_and_thins_under_decks() {
-  let trail = SunTrail { gold: [100.; 3], cream: [200.; 3], sun: [2.; 3] };
+  let trail = SunTrail { gold: [100.; 3], cream: [200.; 3], sun: Some([2.; 3]) };
   let sample = |dx, crest, shadow| trail.paint([0.; 3], 1., dx, crest, 0.5, shadow)[0];
   assert_eq!(sample(0., 0.1, false), 0.);
   assert!(sample(0., 0.7, false) > 192.);
   assert!(sample(-1., 0.7, false) > 54.);
   assert_eq!(sample(1., 0.7, true), 0.);
   assert_eq!(trail.paint([7.; 3], 0., 0., 1., 1., false), [7.; 3]);
+  let standard = SunTrail { sun: None, ..trail };
+  assert_eq!(standard.paint([0.; 3], 1., 0., 0.7, 0.5, false), [192.; 3]);
 }
 
 #[test]
@@ -92,6 +94,7 @@ pub(super) struct Light {
   pub(super) cover: f64,
   pub(super) season: Season,
   pub(super) occlusion: bool,
+  pub(super) enhanced_lighting: bool,
   pub(super) silver: f64,
   pub(super) settled: f64,
 }
@@ -358,7 +361,14 @@ pub(super) fn sky(
     ]
   }
   .map(|c| mix(c, mix(rgb(0x1b2746), rgb(0xbcd2e0), l.day), smooth(l.cover) * 0.85));
+  let solar = if sun && l.enhanced_lighting && matches!(terrain, Terrain::Lagoon | Terrain::Fuji | Terrain::Lofoten) {
+    power * (1. - l.cover)
+  } else {
+    0.
+  };
+  let warmth = mix([1., 0.76, 0.42], [1., 0.39, 0.055], l.gold);
   let light = if sun { rgb(0xffffeb) } else { rgb(0xe2fbff) };
+  let disc = if solar > 0. { highlight(light, [1.; 3], 5. * solar) } else { light };
   let stride = p.width * 3;
   let radius = 0.043 * p.height as f64;
   let earth = moonlight::earthshine(moon.fraction, 1. - l.day, 1. - l.cover);
@@ -388,7 +398,13 @@ pub(super) fn sky(
         } else {
           1.48 * moonlight::glow(d, halo)
         };
-        let c = mix(bg, light, power * glow.min(1.));
+        let mut c = mix(bg, light, power * glow.min(1.));
+        // d is squared distance in solar radii. Taper the outer halo to
+        // zero on the sparse sky samples, before cloud and terrain coverage.
+        if solar > 0. && d < 100. {
+          let haze = (1. - d * 0.01).powi(2) / (1. + 0.22 * d);
+          c = highlight(c, warmth, solar * (2. + 6. * l.gold) * haze);
+        }
         if veil == 0. {
           return c;
         }
@@ -403,7 +419,7 @@ pub(super) fn sky(
           for (i, pixel) in row[3 * start..3 * end].chunks_exact_mut(3).enumerate() {
             let dx = ((start + i) as f64 - cx) / radius;
             let alpha = smooth((1.03 - dx * dx - dy * dy) * 17.) * power.sqrt();
-            for (channel, value) in pixel.iter_mut().zip(light) {
+            for (channel, value) in pixel.iter_mut().zip(disc) {
               *channel = (*channel as f64 + (value - *channel as f64) * alpha + 0.5) as u8;
             }
           }
@@ -443,7 +459,7 @@ pub(super) fn sky(
             moon.visible * (1. - l.cover) * (1. - l.day) * smooth(moon.fraction * 100.)
           };
           let lit = bright + (1. - bright) * earth;
-          c = mix(c, light.map(|v| v * albedo), lit * smooth((1.03 - d) * 17.) * alpha);
+          c = mix(c, disc.map(|v| v * albedo), lit * smooth((1.03 - d) * 17.) * alpha);
         }
         let bias = 0.5 + grain(y, x);
         out.copy_from_slice(&c.map(|v| (v + bias) as u8));
@@ -454,20 +470,31 @@ pub(super) fn sky(
     return 1.;
   }
   p.opacity = cloud_opacity;
-  clouds(p, l, drift * 1600., terrain);
+  clouds(p, l, drift * 1600., terrain, center, warmth, solar);
   let open = 1. - cloud_opacity * (1. - p.transmission(center));
   p.draw(bottom);
   p.opacity = 1.;
   open
 }
 
-fn clouds(p: &mut Canvas, l: &Light, drift: f64, terrain: Terrain) {
+fn clouds(p: &mut Canvas, l: &Light, drift: f64, terrain: Terrain, sun: (f64, f64), warmth: Color, solar: f64) {
   let gray = l.tone(0x8da1bb, 0x89758c, 0x684a70, 0x213762);
   let tone = |a, b, c, d| mix(l.tone(a, b, c, d), gray, smooth(l.cover) * 0.76);
   let white = tone(0xfffef9, 0xffe6af, 0xffc779, 0x78a7ea);
   let pearl = tone(0xe4f3ff, 0xffb08c, 0xf48175, 0x4f77b6);
   let shade = tone(0xafcaff, 0xa06397, 0x81467f, 0x263e80);
   let base = tone(0x84b7fa, 0x724f8e, 0x573879, 0x192961);
+  // Sample once per illustrated bank. Only the two sunlit paints pick up
+  // transmitted light; leave the cool undersides and silhouettes intact.
+  let rim = |p: &Canvas, y| {
+    if solar == 0. {
+      return (white, pearl);
+    }
+    let (x, y) = p.screen_point(0., y);
+    let d = ((x - sun.0).powi(2) + (y - sun.1).powi(2)) / (p.height as f64).powi(2);
+    let strength = solar * (1. + 7. * l.gold) / (1. + 10. * d).powi(2);
+    (highlight(white, warmth, strength), highlight(pearl, warmth, strength * 0.55))
+  };
   let left = p.left;
   let high = p.top;
   // A stable arrangement for each place. Dry landscapes get high streamers,
@@ -486,6 +513,7 @@ fn clouds(p: &mut Canvas, l: &Light, drift: f64, terrain: Terrain) {
         let n = (tile + 16384) as u32 * 73 + i;
         let s = 0.13 + 0.31 * noise(n);
         p.at(x + 148. * i as f64, 521. - noise(73 + n) * 39., s, s * 0.66);
+        let (white, pearl) = rim(p, -50.);
         p.ramp(
           white,
           mix(pearl, shade, 0.46),
@@ -511,6 +539,7 @@ fn clouds(p: &mut Canvas, l: &Light, drift: f64, terrain: Terrain) {
           tower * build,
         ),
       }
+      let (white, pearl) = rim(p, -100.);
       p.ramp(
         shade,
         base,
@@ -576,6 +605,7 @@ fn clouds(p: &mut Canvas, l: &Light, drift: f64, terrain: Terrain) {
           );
         }
       }
+      let (white, pearl) = rim(p, 245.);
       p.ramp(
         white,
         shade,
@@ -657,6 +687,7 @@ fn clouds(p: &mut Canvas, l: &Light, drift: f64, terrain: Terrain) {
     };
     let mut bank = |u: f64, v: f64, sx: f64, sy: f64| {
       p.at(x + u, v, sx, sy);
+      let (white, pearl) = rim(p, -30.);
       p.ramp(
         white,
         pearl,
@@ -760,12 +791,19 @@ mod tests {
       cover: 0.,
       season: Season::new(terrain, "").unwrap(),
       occlusion: true,
+      enhanced_lighting: true,
       silver: 0.,
       settled: 0.,
     };
     let render = |opacity| {
       let mut p = Canvas::new(&view, 320, 180);
       let open = sky(&mut p, 110, &light, (238., 50.), true, &moon, 1., 0., &[], terrain, 0., opacity);
+      if opacity == 0. {
+        // The unobstructed core is hotter than the pale yellow sky glow.
+        let blue = |x| p.data[(50 * 320 + x) * 3 + 2];
+        assert!(blue(238usize) > 250);
+        assert!(blue(238usize) > blue(248usize));
+      }
       assert!(p.skyline.iter().all(|&top| top == 180));
       assert!(p.data[110 * 320 * 3..].iter().all(|&v| v == 0));
       open

@@ -50,6 +50,12 @@ impl Canvas {
     self.local = Transform::from_row(sx as f32, 0., 0., sy as f32, x as f32, y as f32);
   }
 
+  pub(super) fn screen_point(&self, x: f64, y: f64) -> (f64, f64) {
+    let mut point = resvg::tiny_skia::Point::from_xy(x as f32, y as f32);
+    self.local.map_point(&mut point);
+    ((point.x as f64 - self.left) * self.scale, (point.y as f64 - self.top) * self.scale)
+  }
+
   pub fn reset(&mut self) {
     self.local = Transform::identity();
   }

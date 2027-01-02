@@ -147,6 +147,7 @@ fn cloud_shadows_leave_the_open_sky_unchanged() {
 fn every_effect_can_be_switched_individually() {
   let temp = tempfile::tempdir().unwrap();
   for (effect, time, weather) in [
+    ("enhanced-lighting", "2026-03-20T07:00:00Z", "cloud-sun"),
     ("cloud-shadow", "2026-06-21T12:00:00Z", "cloud-sun"),
     ("occlusion", "2026-03-20T07:00:00Z", "sun"),
     ("aurora", "2026-06-24T00:00:00Z", "moon"),
@@ -163,6 +164,27 @@ fn every_effect_can_be_switched_individually() {
     };
     assert!(render("--enable-effect") != render("--disable-effect"), "{effect}");
   }
+}
+
+#[test]
+fn enhanced_lighting_flags_override_saved_preferences_without_changing_them() {
+  let temp = tempfile::tempdir().unwrap();
+  let config = temp.path().join("config.json");
+  let render = |flags: &[&str]| {
+    let out = cli(temp.path()).env("DAYRIDGE_CONFIG", &config)
+      .args(["render", "bora-bora", "view.png", "--size", "320x180",
+        "--at", "2026-03-20T17:20:00Z", "--location", "0,0", "--show-place", "off"])
+      .args(flags).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    fs::read(temp.path().join("view.png")).unwrap()
+  };
+  let enhanced = render(&[]);
+  let standard = render(&["--disable-effect", "enhanced-lighting"]);
+  assert!(standard != enhanced);
+  fs::write(&config, r#"{"wallpaper":{"enhancedLighting":false}}"#).unwrap();
+  assert!(render(&[]) == standard);
+  assert!(render(&["--disable-effect", "enhanced-lighting", "--enable-effect", "enhanced-lighting"]) == enhanced);
+  assert!(render(&[]) == standard);
 }
 
 #[test]

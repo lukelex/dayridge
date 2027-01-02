@@ -127,6 +127,7 @@ mod tests {
       cover: 0.,
       season: Season::new(Terrain::Fuji, date).unwrap(),
       occlusion: true,
+      enhanced_lighting: true,
       silver: 0.,
       settled: 0.,
     }

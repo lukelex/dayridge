@@ -12,6 +12,7 @@ fn monastery_and_rock_form_one_silhouette_above_the_valley() {
     cover: 0.,
     season: Season::new(terrain, "").unwrap(),
     occlusion: true,
+    enhanced_lighting: true,
     silver: 0.,
     settled: 0.,
   };

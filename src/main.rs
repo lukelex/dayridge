@@ -21,7 +21,8 @@ Render writes a 1920x1080 PNG by default, replacing OUTPUT.png.
 It uses the current time and your time zone unless overridden.
 Omit --weather for the scene's clouds. Use sun or moon for a clear sky.
 Place: top-left, top-right, bottom-left, bottom-right (flag default), or off.
-Effects: cloud-shadow, occlusion, aurora, moon-halo, silver-snow.
+Effects: cloud-shadow, occlusion, aurora, moon-halo, silver-snow, enhanced-lighting.
+Enhanced lighting brightens sunlight and reflections on SDR displays (default on).
 Repeat flags to override scene defaults for this render. Last flag wins.
 Visibility depends on light, weather and terrain. Use silver-snow to light existing snow.
 Weather: sun, moon, cloud, cloud-sun, cloud-moon, cloud-fog, cloud-rain,

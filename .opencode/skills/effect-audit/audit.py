@@ -19,6 +19,7 @@ CASES = {
 }
 
 PROBES = {
+  "enhanced-lighting": ["dawn", "summer", "autumn"],
   "cloud-shadow": ["summer", "autumn"],
   "occlusion": ["dawn", "autumn", "winter"],
   "aurora": ["active", "winter"],
@@ -56,7 +57,7 @@ def audit(args, tmp):
       variant = tmp / "variant.png"
       run(binary, "render", scene, base, *options, env=env)
       for effect in effects:
-        toggle = "disable" if effect in defaults[scene] else "enable"
+        toggle = "disable" if effect == "enhanced-lighting" or effect in defaults[scene] else "enable"
         run(binary, "render", scene, variant, *options, f"--{toggle}-effect", effect, env=env)
         if filecmp.cmp(base, variant, shallow=False):
           print(f"{scene} {case} {effect}: identical")

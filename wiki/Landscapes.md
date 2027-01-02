@@ -34,6 +34,12 @@ Choose `cloud-shadow`, `occlusion` (terrain shading), `aurora`, `moon-halo`
 or `silver-snow` (moonlit snow). Visibility still depends on lighting,
 weather and the scene's surfaces. Enabling moonlit snow won't add snow.
 
+`enhanced-lighting` brightens sunlit wave crests and, in Bora Bora, Fuji
+and Lofoten, the solar disc, surrounding glow and cloud highlights. It
+defaults to on and produces a standard SDR PNG. No HDR display is required.
+Use `--disable-effect enhanced-lighting` for one render or
+[save a preference](Automation.md#enhanced-lighting).
+
 ## Choose a view
 
 Run `dayridge scenes` for the exact IDs. Current source builds also provide

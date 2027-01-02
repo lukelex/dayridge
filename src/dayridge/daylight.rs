@@ -441,6 +441,8 @@ fn landscape(svg: &[u8], w: i32, h: i32, view: &View) -> io::Result<Vec<u8>> {
 struct Request {
   #[serde(skip)]
   effects: Option<Effects>,
+  #[serde(default, rename = "enhancedLighting")]
+  enhanced_lighting: Option<bool>,
   time: i64,
   #[serde(default = "unspecified")]
   latitude: f64,
@@ -520,10 +522,15 @@ pub(super) fn local_location(time: i64) -> (f64, f64) {
 
 fn request_at_location(input: &str) -> io::Result<Request> {
   let mut r: Request = serde_json::from_str(input)?;
-  if r.show_place.is_none() {
+  if r.show_place.is_none() || r.enhanced_lighting.is_none() {
     // A standalone export must also work without a desktop config.
     if let Ok(config) = preferences() {
-      r.show_place = serde_json::from_value(config["wallpaper"]["showPlace"].clone())?;
+      if r.show_place.is_none() {
+        r.show_place = serde_json::from_value(config["wallpaper"]["showPlace"].clone())?;
+      }
+      if r.enhanced_lighting.is_none() {
+        r.enhanced_lighting = config["wallpaper"]["enhancedLighting"].as_bool();
+      }
     }
   }
   if r.latitude.is_nan() && r.longitude.is_nan() {
@@ -1001,8 +1008,9 @@ pub(super) fn gallery(request: &str, inspect: bool) -> io::Result<()> {
     let key = format!(
       "{:x}",
       Sha256::digest(format!(
-        "{version:?}:{id}:{}:{}:{}:{}:{}:{}:{:?}",
-        r.time, r.latitude, r.longitude, r.weather, r.season_date, r.ambient, r.show_place
+        "{version:?}:{id}:{}:{}:{}:{}:{}:{}:{:?}:{}",
+        r.time, r.latitude, r.longitude, r.weather, r.season_date, r.ambient, r.show_place,
+        r.enhanced_lighting.unwrap_or(true)
       ))
     );
     if i >= SCENES.len()
@@ -1175,6 +1183,9 @@ pub fn export(args: &[String]) -> io::Result<()> {
       .next()
       .ok_or_else(|| invalid("Missing render option value."))?;
     match flag.as_str() {
+      "--enable-effect" | "--disable-effect" if value == "enhanced-lighting" => {
+        input["enhancedLighting"] = json!(flag == "--enable-effect");
+      }
       "--enable-effect" => effects.set(value, true)?,
       "--disable-effect" => effects.set(value, false)?,
       "--size" => {
@@ -1528,6 +1539,7 @@ fn paint_frame<const ART: bool>(
   let light = cel::Light {
     day: daylight, gold: smooth((alt + 9.) / 12.) * smooth((24. - alt) / 21.) * (1. - cover * 0.77),
     moon: lunar, side, cover, season, occlusion: effects.occlusion, silver, settled: weather.settled,
+    enhanced_lighting: r.enhanced_lighting.unwrap_or(true),
   };
   let season = &light.season;
   let bank = (0..rows).find(|&row| view.y(row as f64 / h as f64) > shore).unwrap_or(rows);
@@ -2809,6 +2821,7 @@ mod tests {
   fn adaptive_schedule() {
     let mut r = Request {
       effects: None,
+      enhanced_lighting: None,
       time: 1718971200000,
       latitude: 0.,
       longitude: 0.,
@@ -2854,6 +2867,7 @@ mod tests {
   fn june_solstice() {
     let mut r = Request {
       effects: None,
+      enhanced_lighting: None,
       time: 1718971200000,
       latitude: 0.,
       longitude: 0.,

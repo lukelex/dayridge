@@ -67,4 +67,17 @@ add `showPlace` to the `wallpaper` object in `~/.config/dayridge/config.json`:
 Use `--show-place off` to hide the label for one export. A `daylight`
 JSON request can override the preference with its own `showPlace` string.
 
+## Enhanced lighting
+
+Enhanced lighting defaults to on. For standard lighting in exports and
+scheduled landscapes, set `enhancedLighting` inside the existing `wallpaper`
+object in `~/.config/dayridge/config.json`:
+
+```json
+{"wallpaper":{"enhancedLighting":false}}
+```
+
+Use `--enable-effect enhanced-lighting` for one export. A `daylight` JSON
+request can override the preference with a top-level `enhancedLighting` boolean.
+
 **Next:** [Inside Dayridge](Internals.md) · [Wiki home](README.md)

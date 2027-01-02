@@ -203,6 +203,7 @@ fn illustrated_shores_cover_the_panorama_and_keep_their_profile_after_dark() {
         cover: 0.,
         season: Season::new(terrain, "").unwrap(),
         occlusion: true,
+        enhanced_lighting: true,
         silver: 0.,
         settled: 0.,
       };

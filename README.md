@@ -14,6 +14,8 @@ shadows on the water. In the Serengeti, look for the acacia's shadow
 stretching across the grass at low sun.
 Override individual [scene defaults](effects/scenes.json) with `--enable-effect NAME` or
 `--disable-effect NAME`. [Combine effects in one render](wiki/Landscapes.md).
+Enhanced lighting works on standard displays. Use `--disable-effect enhanced-lighting`
+for the original sunlight and reflections, or [save your preference](wiki/Automation.md#enhanced-lighting).
 You can also set wallpapers from your own photos, shuffle a collection or
 give each monitor a different view.
 
